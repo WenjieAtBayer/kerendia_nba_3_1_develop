@@ -12,7 +12,7 @@
 | In scope | Out of scope (owned elsewhere) |
 | --- | --- |
 | **Paid media to doctors** from the MMX table: Banner, 3rd Party Email, Custom (all vendors and placements) | **DTC** consumer media (`20_dtc_direct_buy_social_nba_3_0.md`, `21_...`); DTC refresh planned in `50_...` section 4.2. **High-intent signals** (Request-a-Rep, New Writers, formulary wins, Impiricus SMS): `50_...` section 4.1 |
-| **HQ emails** (Bayer head-office email, SFMC) from the MMX table and the email event log (`HCP_EMAIL_LIST`) | **iRep email** (rep-sent): owned by the personal promotional features (`personal_promotional_features/irep_emails.md`); removed from the digital block to avoid double counting |
+| **HQ emails, commercial only** (Bayer head-office email, SFMC, journeys `US_KER_...`) from the MMX table (`SRC_SYS_CD = 'HQ EMAIL'`); the email event log `HCP_EMAIL_LIST` is broken and no longer used; **medical HQ email** (`US_PFM-CAR_...`) is out of scope | **iRep email** (rep-sent): owned by the personal promotional features (`personal_promotional_features/irep_emails.md`); removed from the digital block to avoid double counting |
 | Content of digital touches (OE content tagging) | Clickstream / CLM (personal features) |
 | Interaction with OE 2.0 (period effect of the roll-out) | Changing OE itself |
 
@@ -72,7 +72,7 @@ The work is split into phases. Each phase ends with a gate (section 7).
 | F4 | Unmapped report | Each run writes the share and list of rows mapped to `OTHER`; alert if above 1% | `24_Features_Digital` |
 | F5 | Windows and months | Include the first lookback month; drop the incomplete current month; select the last complete month before the anchor in the combine step | `24_Features_Digital`, combine notebook |
 | F6 | Remove `RUNNING_` | Replace by fixed 12-month windows | `24_Features_Digital` |
-| F7 | De-duplicate HQ email | Decide one source (proposal: notebook 15 event log for sent / open / click / bounce / unsubscribe; MMX HQ email excluded from the paid-media block) | `15_...`, `24_...` |
+| F7 | De-duplicate HQ email | **Decided (Nov 30 2026):** MMX HQ email (`SRC_SYS_CD = 'HQ EMAIL'`) is the single source, commercial journeys only; built once as P8 and excluded from the paid-media totals. `HCP_EMAIL_LIST` (notebook 15) is dropped: the view fails and its stored copies stop at 2026-10-11 | `15_...`, `24_...` |
 | F8 | Remove iRep from digital | Exclude `IREP EMAIL` from the paid-media block; iRep stays in notebook 16 | `24_Features_Digital` |
 | F9 | Fixed schema | Output columns generated from the dictionary and a window list; missing combinations filled with 0 | `24_Features_Digital` |
 
@@ -123,7 +123,7 @@ Built from the MMX table and the dictionary. Windows: 1, 3, 6 and 12 complete mo
 | P5 | Recency | `DIGITAL_DAYS_SINCE_LAST_EXPOSURE`, `DIGITAL_DAYS_SINCE_LAST_ENGAGEMENT` | 4 | OE shows timing matters |
 | P6 | Diversity | `DIGITAL_N_VENDORS_3M`, `DIGITAL_N_PLACEMENTS_3M`, `DIGITAL_N_ACTIVE_MONTHS_6M` | 3 | Breadth of exposure |
 | P7 | Trend | `DIGITAL_EXPOSURE_3M_VS_PRIOR_3M` | 2 to 4 | Rising or falling pressure |
-| P8 | HQ email | sent, unique open, unique click, open rate, click rate, bounce flag, unsubscribe status, days since last open | about 12 | From `30_...` section 2; one source only |
+| P8 | HQ email (commercial) | sent (`EXPOSURE`), unique open (`LIGHT_ENGAGEMENT`), unique click (`DEEP_ENGAGEMENT`), open rate, click rate, days since last open | about 10 | MMX only; bounce and unsubscribe dropped (not in MMX); medical HQ email out of scope |
 
 Candidate set: about 120 to 160 columns. Feature selection (section 6) is expected to keep 30 to 60.
 
@@ -177,7 +177,7 @@ All experiments use the NBA 3.1 HCP-level model, target and validation split; on
 
 | # | Question | Proposed answer | Owner |
 | --- | --- | --- | --- |
-| Q1 | Source of truth for HQ email | Notebook 15 email event log; drop HQ email from the MMX block | NBA team |
+| Q1 | Source of truth for HQ email | **Closed:** MMX HQ email, commercial only; `HCP_EMAIL_LIST` broken; medical HQ email out of scope | NBA team |
 | Q2 | Where iRep email lives | Personal promotional block only | NBA team |
 | Q3 | Definitions of MMX "light" and "deep" engagement | Answered: these are our internal engagement definitions, not vendor-reported (digital team meeting, Oct 2026). Next: write down the rule per vendor metric and map it to OE's R / I / E; until then use exposure and total engagement only | NBA and digital teams |
 | Q4 | Keep indication (HF / T1D / CKD) as a dimension? | Answered: yes (digital team meeting, Oct 2026). Keep the Kerendia total and add indication as a dimension, following the Q4 target-list rule (HF = cardiologists, T1D = T1D target list, CKD = remaining HCPs). Needs the T1D target-list file (Samantha Meyers) | NBA and brand teams |

@@ -16,10 +16,10 @@
 | 2 | This plan | `Strategy and Execution/01_modelling_plan.md` | Done 2026-11-30 |
 | 3 | Train and validate: LightGBM Tweedie, one model vs two models, MLflow | `02_nba_3_1_lgbm_tweedie` | Done 2026-11-30 (`lgbm_tweedie_v1`) |
 | 4 | Read results: capture / lift at top 5-10-20%, SHAP drivers, one vs two models | this file, section 6 | After 3 |
-| 5 | CPU vs GPU benchmark (same data and settings) | to do | After 3 |
+| 5 | CPU vs GPU benchmark (same data and settings) | `03_nba_3_1_cpu_vs_gpu_benchmark` | Done 2026-11-30 (CPU + Serverless GPU A10G) |
 | 6 | Tuning with Optuna (NBA 3.0 search ranges) | to do | After 4 |
 | 7 | Scale up to all HCPs (feature list from the 12 / 24-month feature-selection runs if they change it) | to do | After the feature-selection runs |
-| 8 | Backtest on c27-c28 | `03_nba_3_1_backtesting` (to do) | After 7, end of week |
+| 8 | Backtest on c27-c28 | `04_nba_3_1_backtesting` (to do) | After 7, end of week |
 | 9 | Team review: final feature list (~1,500), one vs two models | - | End |
 
 ---
@@ -111,6 +111,45 @@ Saved to `<MODEL_SAMPLE>/lgbm_tweedie_v1/` and MLflow run `lgbm_tweedie_v1 | 10k
 * The top of the ranking is driven by existing writers (9.3% of validation rows): at the top 5% the one model already has 91% of writer NBRx but only 8 of 131 new writers; new writers mostly enter between the top 10% and 20%. For a new-writer target list, ranking non-writers separately may be more useful than one mixed ranking.
 * One model vs two: one model looks slightly better for new writers at 10%, but with 131 new writers the difference (33 vs 20) is within noise. Needs all HCPs to decide.
 * Few trees (26-62) and under-prediction are expected at 10K HCPs; tuning and more data come in steps 6-7.
+
+### CPU vs GPU benchmark (step 5)
+
+Same data as the one model (240,000 rows x 1,511 features), fixed 100 trees, NBA 3.0 settings. Results: `<MODEL_SAMPLE>/benchmark_cpu_vs_gpu/results_<compute>.csv`.
+
+| Compute | Library | Data prep (s) | Train 100 trees (s) | Speed vs LightGBM CPU | Ranking vs LightGBM CPU (corr / top-10% overlap) |
+|---|---|---|---|---|---|
+| Serverless CPU, 4 cores | LightGBM | 42 | 135 | 1.0x | - |
+| Serverless CPU, 4 cores | XGBoost | 50 | 375 | 0.36x | 0.99 / 92% |
+| Serverless GPU machine, 16 CPU cores | LightGBM (CPU) | 14 | 40 | 3.4x | same model |
+| Serverless GPU machine, 16 CPU cores | XGBoost (CPU) | 8 | 69 | 2.0x | 0.99 / 92% |
+| Serverless GPU, NVIDIA A10G (23 GB) | XGBoost (CUDA) | 7 | 5 | 26x | 0.99 / 92% |
+| Serverless GPU, NVIDIA A10G | LightGBM (GPU) | - | not available | - | - |
+
+* Both serverless-CPU runs find the same share of new writers in the top 10% (23.7%).
+* **LightGBM cannot use the GPU** with the standard install: `gpu` needs OpenCL ("No OpenCL device found") and `cuda` needs LightGBM compiled with CUDA ("CUDA Tree Learner was not enabled in this build").
+* **The Serverless GPU machine also has 16 CPU cores** (serverless CPU: 4), so LightGBM alone runs 3.4x faster there without using the GPU.
+* **XGBoost on the GPU is the fastest** (5 s for 100 trees) and ranks almost the same as LightGBM (92% same top 10%). New-writer capture at the top 10%: 22.1% (29 of 131) vs 23.7% (31 of 131) for LightGBM; XGBoost settings are only the closest match to the LightGBM ones (no per-leaf row minimum), so it is a different model, not a GPU copy of the same one.
+* **GPU memory at all-HCP size (checked 2026-11-30, XGBoost CUDA, 1,511 features, 20 trees):** the saved rows fed repeatedly to reach the all-HCP training size (294,726 x 24 = 7.07M rows; tested 7.2M). File: `benchmark_cpu_vs_gpu/gpu_memory_check_gpu_nvidia_a10g.csv`.
+
+| Rows | GPU memory peak (of 22.5 GB) | Machine memory peak (of 67 GB) | Data prep (s) | Train 100 trees (s) |
+|---|---|---|---|---|
+| 960,000 | 3.0 GB | 7.8 GB | 30 | 9 |
+| 2,880,000 | 5.5 GB | 13.5 GB | 89 | 18 |
+| 7,200,000 | 20.8 GB | 27.9 GB | 224 | 38 |
+
+  All HCPs **fit on one A10G, but with little room** (92% of GPU memory). More features, a validation set on the GPU or a larger model could go over; options then: H100 (80 GB), fewer non-writer rows, or fewer features.
+
+### Non-writers ranked on their own list (2026-11-30)
+
+Same validation predictions, but only non-writer rows (18,149; 131 new writers), ranked inside each month:
+
+| Top | One model, mixed list (all HCPs) | One model, non-writers list | Non-writers model, non-writers list |
+|---|---|---|---|
+| 5% | 8 (6%) | 46 (35%) | 42 (32%) |
+| 10% | 33 (25%) | 73 (56%) | 65 (50%) |
+| 20% | 77 (59%) | 91 (69%) | 92 (70%) |
+
+Random order finds 9 of 131 in the top 10%. A separate non-writers list more than doubles new writers found at the top 10%; the one model ranks non-writers at least as well as the non-writers model.
 
 ---
 

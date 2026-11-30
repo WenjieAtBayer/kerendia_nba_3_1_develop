@@ -67,6 +67,7 @@
 Ranking is done **inside each month** (c25 and c26 separately), over all HCPs, then summed over the two months.
 
 * **New-writer capture at top X%:** share of non-writers who write Kerendia (NBRx > 0) that are in the top X% of the ranking. Main metric for growth.
+* **Two lists:** the **mixed list** ranks all HCPs together; the **non-writers list** ranks only non-writers (the new-writer target list). New-writer capture is reported for both (`validation_capture.csv`, `validation_capture_non_writers_list.csv`; MLflow metrics `..._nwlist_...`).
 * **Writer NBRx capture at top X%:** share of the NBRx of existing writers that is in the top X%.
 * **NBRx capture at top X%:** share of all NBRx in the top X%.
 * **Lift** = capture / X (random ranking = 1).

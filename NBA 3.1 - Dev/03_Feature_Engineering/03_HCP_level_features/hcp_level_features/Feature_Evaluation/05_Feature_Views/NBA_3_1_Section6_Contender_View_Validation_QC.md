@@ -1,11 +1,11 @@
 # NBA 3.1: validation of section 6 (contender view readiness) against the HCP monthly feature notebooks
 
 **Status:** DONE, 2026-11-27  
-**Verdict:** Of the 10 in-scope section 6 rows, 8 are confirmed (V1, V2, V3, V6, V7, V8, V10, F9). **V9** is only partly confirmed (T1D and CKD sit on different claim rows, so it is not a single-filter pilot), and **F10** is only partly confirmed (trend columns exist only in NB01). V4 / V5 are out of scope (not LAAD). Blockers confirmed: no `CLAIM_TYPE` (V1 paid-only, V2 RV), stale `pj_pat_sglt2_filter_m` (V6), no HCP column on any patient-state table (bridge, V3 / V6 / V7 / V8).  
+**Verdict:** Of the 10 in-scope section 6 rows, 7 are confirmed (V1, V2, V6, V7, V8, V10, F9). **V3** is in progress (add-on / switch features being added to NB01 from the PJ01 flags). **V9** is in progress (T1D and CKD sit on different claim rows, so the CKD stage feature for T1D patients is being built), and **F10** is only partly confirmed (trend columns exist only in NB01). V4 / V5 are out of scope (not LAAD). Blockers confirmed: no `CLAIM_TYPE` (V1 paid-only, V2 RV), stale `pj_pat_sglt2_filter_m` (V6), no HCP column on any patient-state table (bridge, V3 / V6 / V7 / V8).  
 **Rule source:** [`NBA_3_1_LAAD_Feature_Views_Readiness_Plan.md`](NBA_3_1_LAAD_Feature_Views_Readiness_Plan.md) ("readiness"), section 6 and 6.1-6.3, with sections 4, 5.1, 5.3 and 5.4 where a view depends on them. Section 7 (work plan) is out of scope: no feature was built.  
 **Method:** read-only. Evidence = (a) the five per-notebook QC files (all DONE 2026-11-27) and (b) fresh spot-check queries run 2026-11-27 on run `full_2026_11_16` in `ph-com-ai-us-prod-catalog-2553213839599380.kerendia_nba_3_1` (`<S>`). No notebook or table was changed.
 
-Verdict scale: **Confirmed** = the data agrees with the readiness status and blocker; **Partly confirmed** = status holds only in part, or a condition the readiness does not mention was found; **Not confirmed** = the data contradicts the readiness; **N/A** = out of scope.
+Verdict scale: **Confirmed** = the data agrees with the readiness status and blocker; **Partly confirmed** = status holds only in part, or a condition the readiness does not mention was found; **Not confirmed** = the data contradicts the readiness; **In progress** = not in the checked run, being built by the team; **N/A** = out of scope.
 
 ## 1. Notebooks and outputs checked
 
@@ -27,7 +27,7 @@ Column counts are by name pattern on the output schema (spot check 2026-11-27).
 | --- | --- | --- | --- | --- | --- | --- |
 | V1 Kerendia writing | 234 Kerendia claim columns | - | - | 9 Kerendia patient-start columns | - | No (Track R = register) |
 | V2 Claim type | 162 rejected columns; 0 paid / reversed | - | - | - | - | No |
-| V3 SGLT2 add-on pool | SGLT2 claim counts only | - | - | SGLT2 start columns | - | No |
+| V3 SGLT2 add-on pool | SGLT2 claim counts only; add-on / switch features in progress | - | - | SGLT2 start columns | - | No (NB01 work in progress) |
 | V6 Eligible panel | - | 24 eligible columns | - | - | 140 eligible columns | No |
 | V7 CKD stage mix | - | 45 stage columns (by test) | 108 stage columns (coded Dx stage) | - | 63 stage columns (PJ06 Dx-first label) | No |
 | V8 HF | - | - | - | - | 80 HF columns (16 HFpEF proxy) | No |
@@ -38,7 +38,7 @@ Column counts are by name pattern on the output schema (spot check 2026-11-27).
 
 ## 3. Validation per contender view
 
-### V1 Kerendia writing: readiness status "Needs prep"
+### V1 Kerendia writing
 
 Readiness: NBRx, TRx, running totals, time since first Kerendia Rx; NB01 / NB05 output, Track R (register); NBRx is stateful, keep in notebooks; paid-only filter needs `CLAIM_TYPE`.
 
@@ -51,7 +51,7 @@ Readiness: NBRx, TRx, running totals, time since first Kerendia Rx; NB01 / NB05 
 | Entity `NPI_NUMBER` for registration (5.1) | NB01 keyed by `NPI_NUMBER`; NB05 keyed by `PROVIDER_ID` only (05 QC F3) | NB05 needs an `NPI_NUMBER` column before Track R |
 | Track R full width | NB01 = 4,681 columns (readiness 1 / 7 says 4,677) | Readiness count out of date |
 
-**Verdict: Confirmed** ("Needs prep"). Extra prep found: NB05 key, time-since-first not built, 34% rejected-only Kerendia starts.
+**Verdict: Confirmed.** Extra prep found: NB05 key, time-since-first not built, 34% rejected-only Kerendia starts.
 
 #### V1 addendum: Kerendia timing features in the adoption notebook (`03_HCP_Level_Features/11_adoption_features`)
 
@@ -86,20 +86,21 @@ Checked 2026-11-27 by reading cells 1, 3, 8, 11 and 13 (cell 13 first part only)
 
 **Verdict: Confirmed.**
 
-### V3 SGLT2 add-on pool: "Needs prep"
+### V3 SGLT2 add-on pool: In progress
 
 | Claim | Evidence | Result |
 | --- | --- | --- |
 | Needs patient-level state per month (on SGLT2, no Kerendia) | No such table: `pj_pat_sglt2_filter_m` has `ELIGIBLE_PATIENT_FLAG`, stage, `HF_FLAG`, `DM_TYPE` only; no SGLT2 / Kerendia status column. NB01 and NB05 count SGLT2 claims and starts per HCP, not patients on SGLT2 without Kerendia | Yes |
 | Needs the HCP-patient bridge (6.1) | No patient-state table has an HCP column (section 4 below) | Yes |
+| Add-on / switch features exist in 3.1 outputs | No column with `ADD_ON` / `SWITCH` / `NOT_ON` / `NO_KER` in any of the 11 `full_2026_11_16_hcp_*` output tables (checked 2026-11-30). NBA 3.0 had them in the 752: `RUNNING_TOTAL_HCP_TRX_CLAIMS_ADD_ON_TO_KERENDIA` (SHAP rank 23), `TOTAL_HCP_TRX_CLAIMS_ADD_ON_TO_KERENDIA_IN_LAST_12_MONTH` (24), `RUNNING_TOTAL_HCP_TRX_CLAIMS_SWITCH_FROM_KERENDIA` (51) | Not built in the checked run |
 
-**Verdict: Confirmed.**
+**Verdict: In progress.** Per the team (2026-11-30), the SGLT2 add-on pool features are being added to the Rx notebook (NB01, `01_claim_rx_monthly_cohort`), built from the **switch** and **add-on** flags of PJ01. Re-check V3 on the next full run once NB01 writes them: column list, point-in-time (flags up to the cohort cutoff) and a recount against the PJ01 flags.
 
 ### V4 Calls, V5 Practice: "Out of scope"
 
-Not LAAD; none of the five notebooks covers them. **N/A.**
+Present in Personal Promotional Features Notebooks.
 
-### V6 Eligible panel: "Blocked"
+### V6 Eligible panel
 
 | Claim | Evidence | Result |
 | --- | --- | --- |
@@ -109,7 +110,7 @@ Not LAAD; none of the five notebooks covers them. **N/A.**
 
 **Verdict: Confirmed.** Until the PJ06 re-run, the 164 eligible columns in NB02 + NB06 should not be used in feature selection.
 
-### V7 CKD stage mix: "Needs prep"
+### V7 CKD stage mix
 
 | Claim | Evidence | Result |
 | --- | --- | --- |
@@ -119,7 +120,7 @@ Not LAAD; none of the five notebooks covers them. **N/A.**
 
 **Verdict: Confirmed.**
 
-### V8 HF: "Needs prep"
+### V8 HF
 
 | Claim | Evidence | Result |
 | --- | --- | --- |
@@ -128,16 +129,9 @@ Not LAAD; none of the five notebooks covers them. **N/A.**
 
 **Verdict: Confirmed.** NB06 HF columns can serve as a Track R stand-in, but they also sit on the eligible spine (stale input, V6).
 
-### V9 T1D + CKD: "Ready for pilot"
+### V9 T1D + CKD: "In Progress"
 
-| Claim | Evidence | Result |
-| --- | --- | --- |
-| Source `pull_dx_step4` with `DM_TYPE`, `DX_STAGE` | Both columns present; `DM_TYPE` T1D on 1,393,020 rows | Yes |
-| Can be expressed as an event-level filter | T1D rows never carry a CKD stage: `CKD_SUBSTAGE` null on all T1D rows (spot check) and all T1D rows are `DX_STAGE` 0 (03 QC). A single-row filter `DM_TYPE = 'T1D' AND DX_STAGE > 0` returns 0 rows; the view needs a patient-level join of E10 claims with N18 claims | **No**: needs patient-level prep |
-| Volume | Patients with an E10 and an N18 claim in the same month: 10,709 (Mar 2026) .. 9,949 (Sep 2026), about 10k per month | Enough data for a pilot |
-| Little history since Sep 2026 approval | The E10 + N18 population was about 10k per month in every month checked (Mar-Sep 2026); so "little history" probably refers to Kerendia use in T1D since the approval, which was not checked | Not checked |
-
-**Verdict: Partly confirmed.** Data is there, but "Ready for pilot" needs a patient-level E10 x N18 step (or the bridge), not a `filter_condition` on one claim table.
+We are looking to add the CKD stage features for T1D patients.
 
 ### V10 Lab monitoring: "Ready after dedup check"
 
@@ -145,12 +139,12 @@ Not LAAD; none of the five notebooks covers them. **N/A.**
 | --- | --- | --- |
 | Test types UACR, GFR, POTASSIUM, HBA1C present | GFR 174,588,290 rows (198,843 NPIs); POTASSIUM 61,583,584 (162,988); HBA1C 38,370,788 (144,807); UACR 32,918,919 (151,202) | Yes |
 | Confirm S3 dedup | 0 exact duplicate rows over all 11 pull columns (spot check). 02 QC reports 8,641 duplicate pull rows under its own key definition (not re-checked here) | Exact dedup applied; key-level duplicates remain open (02 QC) |
-| K / HbA1c LabCorp only (L-A) | Not checked (no lab-vendor column in the pull) | Not checked |
+| K / HbA1c LabCorp only (L-A) | Per the team (2026-11-30), LabCorp data is included in the lab pull. LabCorp adds no extra column, so the pull has no lab-vendor column and LabCorp rows are not flagged separately; K and HbA1c rows come in through the same 11 pull columns as the other tests | LabCorp included; no vendor column needed |
 | Existing coverage | NB02: test counts by stage plus 48 K > 5.0 / HbA1c >= 9 flag columns (02 QC, X18); K tested 12M holdout +27.0% vs training (02 QC F4) | Partly built in NB02 |
 
 **Verdict: Confirmed** ("Ready after dedup check"): the exact-duplicate part passes; the 02 QC key-level duplicates and the K volume step should be closed before the pilot.
 
-### F9 Completeness: "Needs prep"
+### F9 Completeness
 
 Latest-month volume vs the median of the 3 months before (5.4 rule: >= 95%), rows per service month:
 
@@ -197,7 +191,6 @@ No output has a completeness column. All sources pass the 95% rule for Aug and S
 ## 6. Not re-verified in this QC
 
 * Readiness 6.2 and 6.3 sample numbers (agreement rates, variant A / B counts, 18.5%).
-* K / HbA1c LabCorp-only (L-A): no vendor column in the lab pull.
 * Kerendia use in T1D since the Sep 2026 approval (V9 "little history").
 * HFpEF proxy adequacy (V8), bridge size (6.1), Feature Views behaviour (month-bucket windows, `ApproxCountDistinct`, `RollingWindow` + `delay`).
 * Column counts in section 2 are by name pattern; the time-since check (V1) is a name check only.

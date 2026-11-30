@@ -333,7 +333,13 @@ Source: `feature_selection_audit.csv`, `statistical_v2/feature_stats_<group>.csv
 | Entresto | Yes (90 features) | Near-copies of other Entresto features only | No | 1 selected |
 | Eplerenone / Inspra | Yes (56 features) | Near-constant; near-copies of other eplerenone features | Part of MRA class (3% of MRA patients) | 1-2 selected |
 
-Which drugs the `HF_DRUG` group contains (built in `31_Competitor_drugs_NBRx_share_nba31`) was not checked yet.
+**What the `HF_DRUG` group contains**
+
+* Built in `31_Competitor_drugs_NBRx_share_nba31` from `kerendia_laad_based_lrx_v7`: **Kerendia, Entresto brand, Entresto generic, Verquvo, Inpefa, Farxiga (brand + generic) and Jardiance**. All these names exist in the V7 table, so none is silently missing from the total.
+* **By NBRx volume the group is mostly SGLT2.** NBRx in the V7 table: Jardiance 9,126,898, Farxiga 5,599,877 (brand 4,098,446 + generic 1,501,431), Entresto 2,527,573 (brand 1,845,648 + generic 681,925), Kerendia 403,857, Verquvo 40,474, Inpefa 6,612. So Jardiance + Farxiga are 83% of the group total, Entresto 14%, and Verquvo + Inpefa under 0.3%. These are NBRx for every indication, not only heart failure.
+* That is why, for non-writers, two `HF_DRUG` totals are removed as near-copies of the SGLT2i totals (`RUNNING_TOTAL_NBRX_CLAIMS_HF_DRUG` ~ `RUNNING_TOTAL_NBRX_CLAIMS_SGLT2I`, correlation 0.953; `TOTAL_NBRX_CLAIMS_HF_DRUG_IN_LAST_12_MONTH` ~ `TOTAL_NBRX_CLAIMS_SGLT2I_IN_LAST_12_MONTH`, 0.954).
+* The 4 Kerendia HF share features (`PERC_KERENDIA_HF_DRUG_SHARE_1M/3M/6M/12M`) are constant for non-writers. This is expected: non-writers have no Kerendia NBRx in the lookback, so their Kerendia share is always 0.
+* The selected `HF_DRUG` features (writers 4 / 2, non-writers 1 / 0, all HCPs 4 / 3 for Poisson / Tweedie) therefore mostly carry SGLT2 volume, not a heart-failure signal.
 
 ---
 

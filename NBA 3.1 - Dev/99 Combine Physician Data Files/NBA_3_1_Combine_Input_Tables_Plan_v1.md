@@ -21,7 +21,7 @@ Unlike the `_pg` folder, **v1 holds every feature notebook in one place**, inclu
 | Patient | `03_patient_features/Final Notebooks/`: RX, DX, PX, LAB, `01_Additional_Patient_Features` |
 | Promotional personal | `04_Promotional_Features/personal_promotional_features/`: F2F, Speaker Programs, Irep emails, Message, MSL, Samples |
 | Promotional non-personal | `non_personal_promotional_features/`: HQ Emails, Digital_Engagement, High_Intent_Signal_Features, DTC, OE (`35_OE_Promotional_Features_NBA31`) |
-| Not 3.1-ready | `05_NBRx_NRx_TRx/26-28` and root `04_Promotional_Features/14-34` (3.0 code in the `_pg` review; v1 copies not re-read), `FTP_and_Copay/19, 22`, digital `13/14/50/51/53` |
+| Not 3.1-ready | `05_NBRx_NRx_TRx/26-28` and `04_Promotional_Features/Archive/14-34` (3.0 code, moved from the root on 1 Dec 2026 in the `_pg` review; v1 copies not re-read), `FTP_and_Copay/19, 22`, digital `13/14/50/51/53` |
 
 At least 18 notebooks have different code from the `_pg` copy (NB01, NB03-NB05, NB07, 00_cohort_config, 00_Write_HCP_Inputs_31, 10, 11, DTC, paid media, HQ email, high intent, and the F2F, iRep, message, samples and speaker field notebooks); some notebooks could not be compared because the `_pg` files are stored in another format. The write paths read from the v1 code point to the tables already in the volume (section 3); whether those outputs were written by the v1 version of the code was not checked.
 
@@ -157,18 +157,33 @@ Not joined: `oe_nba_3_1/..._TEST.parquet`, `_intermediate*/`, `feature_manifest.
 | Non-personal | 5 | 556 |
 | **Total** | **46** | **17,560** |
 
-## 4. Not joined (not 3.1-ready)
+## 4. Not joined (closed out 1 Dec 2026)
 
-| Area | v1 notebook | Why not |
-| --- | --- | --- |
-| FTP | `FTP_and_Copay/19_ftp_features` | Writes `..._ftp_features_for_inference` (inference cohort); no `c1`-`c28` output |
-| Copay | `FTP_and_Copay/22_copay_features` | Writes `kerendia_nba_3_hcp_model_copay_features.parquet`; no cohort column |
-| Digital phase 1 / 2 | `51_digital_nba_phase1_features`, `53_..._phase2_high_intent_features` | Phase 1 on `..._offset7` cohorts, phase 2 has no output; replaced by #43 and #44 |
-| Digital block | `14_hcp_digital_phase1_feature_block` | `SAVE_OUTPUT = False` |
-| Clickstream | `04_Promotional_Features/18_promotional_ClickStream_features` (3.0) | Dropped (D7) |
-| 3.0 promotional | root `04_Promotional_Features/14-34` | 3.0 code in the `_pg` review, replaced by 3.5 / 3.6 |
-| MMIT | only `04_MMIT_Features/` docs and EDA | No output |
-| Veeva Link to People | `Veeva Link To People Analysis/` | Outputs in `DEV/veeva_link_to_people/` use anchor dates / `..._offset7` cohorts, not `c1`-`c28` |
+This section is closed: every notebook below was checked and either has no `c1`-`c28` output or is replaced by a table of section 3. Nothing in this list blocks the combine.
+
+### 4.1 Digital: what "phase 1 / 2 / 3" means
+
+The "phases" are the build steps of the digital plan `non_personal_promotional_features/50_digital_nba_3_1_readiness_plan.md` (section 6), not parts of the model:
+
+| Phase | What it builds | Prototype notebook (not joined) | Why it is not joined | What is joined instead |
+| --- | --- | --- | --- | --- |
+| 0 | Data checks and fixes (brand filter, placement dictionary, one HQ email source, iRep out, fixed schema) | `13_hcp_digital_phase0_validation`, `50_digital_nba_phase0_validation` | Checks only, no feature output | The fixes are built into #42 and #43 |
+| 1 | HCP paid media by vendor and placement + HQ email (families 1 and 2) | `51_digital_nba_phase1_features` | Early prototype. Its output (`kerendia_nba_3_volume/.../dev_folder/notebook_output/nba_3_1_digital_phase1/hcp_digital_phase1_features`, 5,893,532 rows, 160 cols) is in the **NBA 3.0 volume**, keyed on `NPI_NUMBER` (not `PROVIDER_ID`), and uses the old `YYYY-MM_offset7` cohorts (21 cohorts, `2025-01_offset7` to `2026-09_offset7`), not `c1`-`c28` | #43 `digital_paid_media` (`Digital_Engagement/24_Features_Digital_NBA31`) and #42 `hq_email` |
+| 1 (block) | Same families 1 and 2, first draft on one anchor date | `14_hcp_digital_phase1_feature_block` | Draft: `SAVE_OUTPUT = False`, so it never wrote a table (`kerendia_nba_3.digital_features_phase1` does not exist); one anchor date (`2026-11-01`), no cohorts | #43 and #42 |
+| 2 | High-intent signals: Request-a-Rep, New Writer, Impiricus SMS (family 3) | `53_digital_nba_phase2_high_intent_features` | Prototype that was never run to output: its output folder `.../dev_folder/notebook_output/nba_3_1_digital_phase2/` does not exist; same old offset7 cohorts as phase 1 | #44 `high_intent` (`High_Intent_Signal_Features/25_Features_High_Intent_Signals_NBA31`) |
+| 3 | DTC refresh (family 4) | none (built directly) | **Included**, not excluded | #45 `dtc` (`DTC/34_promotional_features_DTC`) |
+| 4 / 5 | Engagement depth and content; OE roll-out check | none yet | Not built (later phases of the digital plan) | - |
+
+In short: digital is **in** the combine through #42 to #45. Only the prototype notebooks of phases 0 to 2 are left out, because the NBA 3.1 notebooks in `Digital_Engagement/`, `HQ Emails/`, `High_Intent_Signal_Features/` and `DTC/` replaced them on the `c1`-`c28` cohorts and the 3.1 volume. Checked 1 Dec 2026 in the volume and the notebook code.
+
+### 4.2 Other notebooks not joined
+
+| Area | Notebook | Why not | Status |
+| --- | --- | --- | --- |
+| 3.0 promotional (archive) | `04_Promotional_Features/Archive/`: `14_..._speaker_program`, `15_..._HQ_Emails`, `16_..._irep`, `17_..._samples`, `18_promotional_ClickStream_features`, `19_ftp_features`, `24_Features_Digital`, `25_promotional_features_call`, `34_promotional_features_DTC` | NBA 3.0 code, replaced by the 3.1 notebooks of sections 3.5 and 3.6; clickstream dropped (D7) | **Closed:** moved from the `04_Promotional_Features/` root to `Archive/` on 1 Dec 2026 (reference only, not run) |
+| MMIT | only `04_MMIT_Features/` docs and EDA | No output | Open, no table to join |
+| FTP / Copay | `FTP_and_Copay/19_ftp_features`, `22_copay_features` (v1 copies) | On 2026-11-24 no `c1`-`c28` output | **Closed:** now joined in `NBA_3_1_Combine_Physician_Data` from `DEV/market_access_nba_3_1/` (added 2026-11-26) |
+| Veeva Link to People | `Veeva Link To People Analysis/` | On 2026-11-24 only anchor-date / offset7 outputs were checked | **Closed:** now joined in `NBA_3_1_Combine_Physician_Data` from `DEV/veeva_link_to_people/` (`c*` partitions only, added 2026-11-26) |
 
 ## 5. Combine steps
 

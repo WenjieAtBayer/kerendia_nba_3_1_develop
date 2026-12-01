@@ -106,7 +106,7 @@ All in `DEV/hcp_features/`, Delta, key `PROVIDER_ID` + `HCP_COHORT_ID`, `cohort_
 
 ### 4.5 Promotional, personal (field activity)
 
-Notebooks in `04_Promotional_Features/personal_promotional_features/<channel>/`. Output in `NO/field_activity_nba_3_1/`, Parquet, key `HCP_COHORT_ID` (`PROVIDER_ID_c<n>`, 28 cohorts) + `PROVIDER_ID`, no separate cohort column. The cohorts come from `cohorts/promotional/cohorts.parquet` (offset 17 days).
+Notebooks in `04_Promotional_Features/personal_promotional_features/<channel>/`. Output in `DEV/field_activity_nba_3_1/` (moved from `NO` on 1 Dec 2026, commit `f4a5506`), Parquet, key `HCP_COHORT_ID` (`PROVIDER_ID_c<n>`, 28 cohorts) + `PROVIDER_ID`, no separate cohort column. The cohorts come from `cohorts/promotional/cohorts.parquet` (offset 17 days).
 
 | Notebook | Table | Columns |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ The other files in the folder (`field_interaction_*`, `*_record`, `*_line`, `*_d
 
 ### 4.6 Promotional, non-personal
 
-Notebooks in `04_Promotional_Features/non_personal_promotional_features/`. Output in `NO/`, Parquet, promotional cohorts.
+Notebooks in `04_Promotional_Features/non_personal_promotional_features/`. Output in `DEV/` (moved from `NO` on 1 Dec 2026, commit `f4a5506`), Parquet, promotional cohorts.
 
 | Notebook | Table | Columns | Key |
 | --- | --- | --- | --- |

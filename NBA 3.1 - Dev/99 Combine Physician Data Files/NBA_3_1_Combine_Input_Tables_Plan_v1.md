@@ -112,9 +112,9 @@ Key `PROVIDER_ID` + `HCP_COHORT_ID`, column `cohort_id`, 8,252,356 rows = keys.
 
 `DEV/static_features/{07_phy_static_features, ...}` (key `PROVIDER_ID` only, 314,920 rows) are not used: in `07_physician_attributes_features` that path is `DRAFT_OUTPUT_PATH`, "read only, for comparison".
 
-### 3.5 Field activity (8) – Parquet, `NO/field_activity_nba_3_1/`
+### 3.5 Field activity (8) – Parquet, `DEV/field_activity_nba_3_1/`
 
-v1 code: `INTERMEDIATE_DIR = V31/notebook_output/field_activity_nba_3_1`. Key `PROVIDER_ID` + `HCP_COHORT_ID`, 8,252,328 rows = keys (placeholder HCP `'0'` missing).
+v1 code: `INTERMEDIATE_DIR = V31/hcp_level_model/dev_pipeline/notebook_output/field_activity_nba_3_1` (moved from `NO` on 1 Dec 2026, commit `f4a5506`). Key `PROVIDER_ID` + `HCP_COHORT_ID`, 8,252,328 rows = keys (placeholder HCP `'0'` missing).
 
 | # | Table (`kerendia_nba_3_1_hcp_model_..._features.parquet`) | Notebook (v1) | Cohort col | Cols | Last write |
 | --- | --- | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ v1 code: `INTERMEDIATE_DIR = V31/notebook_output/field_activity_nba_3_1`. Key `P
 
 The v1 code shows that the two account tables come from `f2f_feature`, which they do not in the `_pg` plan. `field_core_account` likely overlaps `field_core` ("COMBINED"), so check for duplicate columns before joining both. Intermediate files (`field_interaction_*`, `*_record`, `*_line`, `*_diagnostics`) are not joined.
 
-### 3.6 Non-personal promotional (5) – Parquet, `NO/`
+### 3.6 Non-personal promotional (5) – Parquet, `DEV/` (moved from `NO` on 1 Dec 2026, commit `f4a5506`)
 
 Key `PROVIDER_ID` + `HCP_COHORT_ID`, column `COHORT`, rows = keys.
 

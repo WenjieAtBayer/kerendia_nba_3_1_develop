@@ -145,6 +145,8 @@ The access score follows fixed rules (not covered = 0; covered with PA or step t
 
 ### PHASE 2 — MMIT-only detail and access momentum
 
+> **Note — one IQVIA plan, several MMIT plans (carried over from Phase 1):** one IQVIA payer plan often links to several MMIT plans in `bronze_iqvia_bridge` (Oct 2026: 76% of the 8,050 payer plans seen in LAAD have more than one; median 3). The notebook handles this with rule DEC-M01: for each payer plan, month and drug, the MMIT plan with the **most insured lives wins**, ties go to the lowest `OrgId`, and the others are dropped rather than averaged. So each payer plan still ends up with one status per month, and all Phase 2 features use that winning plan. For about a third of payer plans (32% in Oct 2026), the candidate MMIT plans disagree on Kerendia's status, so the result depends on which candidate wins. The Bayer Payer Spine (D2) would replace this with an agreed one-to-one mapping.
+
 **What the plan asked for:** features only MMIT can give (step therapy product, PA lab requirements, Bayer HPM), and "momentum" features showing whether access got better or worse.
 
 **What we did:**

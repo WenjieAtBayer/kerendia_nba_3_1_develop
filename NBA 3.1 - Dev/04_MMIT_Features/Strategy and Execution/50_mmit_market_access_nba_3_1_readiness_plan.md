@@ -32,6 +32,7 @@
 | Best EDA features | `share_commercial` AUC 0.579, `share_step_requires_sglt2` 0.575, `share_any_restriction` 0.431 (inverse) | Moderate univariate signal, consistent with DRG SHAP | EDA Check 5 |
 | Kerendia access improving | About 2:1 improvements vs deteriorations since Oct 2025; Farxiga deteriorated sharply Apr-Jul 2026 | Momentum features; Farxiga deterioration may be generic dapagliflozin (question C1) | EDA Check 6 |
 | Bayer HPM | Monthly from Jan 2026; 73% "Other" at claim level (mapping bug); disagrees with MMIT rollup on 119 formularies on "Preferred" | Fix mapping before using; HPM enters family 2 | EDA Check 4 |
+| CKD vs HF rows | Statuses and restrictions are **identical** across MMIT therapeutic classes (0 conflicting keys, EDA Check 2). PA / ST criteria are keyed by `IndicationName` and **do differ**: on the 848 Kerendia formularies carrying both, ARS differs on 71%, step-within-PA on 23%, age criteria on 14% (feed 2026-10-15) | CKD-only primary scope (D6); HF only as an optional Tier-B variant in family 2 | EDA Check 2; PA check Nov 30 2026 |
 | Silver plan_dim rebuild | Nov 24 2026: now Galaxy-sourced, 9,539 current OrgIds (up 12%), full SCD2 history, new StateId/Zip columns; 678 OrgIds changed FormularyId over time | Use SCD2 point-in-time joins (`valid_from / valid_to`), not `is_current = true` | Silver update analysis |
 | Payer Spine | Market Access says MMIT's IQVIA bridge does not match Bayer's payer mastering; use Galaxy Payer Spine IQVIA Bridge + Payer Hierarchy; interim tables expected this week; Kerendia-specific business rules (patient assistance, copay card plans) | Replace MMIT bridge and MASA file; apply same rules as Galaxy AI / Athena | Market Access feedback, support team |
 
@@ -46,13 +47,21 @@
 | D3 | **Switch month 202510:** DRG through 202509, MMIT from 202510 | MMIT covers more claims; DRG's last month is 202511 |
 | D4 | **Harmonised definitions** for the stitched series: covered/not, 3-level tier, tier number, unrestricted, PA-or-ST, QL | Drop NBA 3.0's Non-Preferred, Covered (PA) without ST, Covered ST or PA/ST |
 | D5 | **SCD2 point-in-time joins** on `silver_plan_dim` | 678 OrgIds changed FormularyId; using `is_current` gives the wrong formulary for historical months |
-| D6 | **CKD therapeutic class** for MMIT PA/ST detail | Heart failure indication scope to be confirmed with Market Access (question C3) |
+| D6 | **CKD-only scope confirmed** (Nov 30 2026): statuses / restrictions are identical across therapeutic classes, and PA / ST criteria are keyed by IndicationName — CKD matches the NBA 3.1 target indication | HF stays out of family 1 (identical values, adds nothing); optional `..._HF` Tier-B variant in family 2, tested in M3. Exact filter strings: `IndicationName = 'Chronic Kidney Disease'` (IndicationId 613), `'Heart Failure (HF)'` (427); the ST mapping also carries `'Chronic Heart Failure (CHF)'` |
 
 ### 3.1 Patient weighting
 
 Patient = every LAAD `PATIENT_ID` with at least one paid claim with the HCP in the month. Weight: 1 per patient per HCP-month, split equally across the patient's plans in that month. `_LOOKBACK`: patient-months over 12 months. Tested on DRG Kerendia status (Mar-May 2025, 433K HCPs, next-month NBRx).
 
 Still open from Market Access: whether "patient" is close to their definition or they prefer lives / Kerendia-eligible patients (question D1 in the questionnaire).
+
+### 3.2 Answers received from Market Access (November 30, 2026)
+
+| # | Question | Answer | Effect on this plan |
+| --- | --- | --- | --- |
+| A1 | Preferred source | **Bayer HPM defines Preferred** — it is the derived field Market Access created with MMIT and used in their scorecard. When HPM is null, missing, N/A or unknown, fall back to the MMIT rollup. | `PCT_PAT_<DRUG>_PREFERRED` and the family 2 HPM features use HPM as primary, MMIT rollup as fallback (section 4.1 / 4.2 updated) |
+| A2 | Step therapy | PA and ST can be **separate 0/1 flags** from MMIT's additional fields. For ST, Market Access builds a **custom ST Mapping file** (Joe Levenzon) that maps the raw "Step Details" element to their business rule: a **single ACEi/ARB background step is standard of care and does not count as a step**. | Family 2 keeps separate `PA_FLAG` and `ST_FLAG`; add `ST_FLAG_BUSINESS` built on the ST Mapping file once received. `PA_OR_ST` stays as the harmonised definition for the pre-202510 stitched months (DRG ST is unreliable there) |
+| A3 | Non-Preferred / tier | Non-Preferred = coverage that is not Preferred, Medical Exception or Unknown; in MMIT data this is simply the rollup **"Covered"**. A deeper "Tier Description" exists but they recommend the rolled-up status. Tier numbers remain the common language (91% agreement). | No Non-Preferred feature is built from the MMIT rollup; tier-number features stay as designed; MMIT "Covered" ≈ DRG Preferred + Non-Preferred covered |
 
 ---
 
@@ -80,7 +89,7 @@ These features replicate and improve the NBA 3.0 `PCT_PLANS_*` block. For each o
 | `PCT_PAT_<DRUG>_UNRESTRICTED` | No PA, no ST in `RESTRICTIONS` | No PA, no ST in `bronze_restrictions` | 91-93% | |
 | `PCT_PAT_<DRUG>_PA_OR_ST` | PA or ST in `RESTRICTIONS` | PA or ST in `bronze_restrictions` | 89-92% | Replaces separate PA and ST |
 | `PCT_PAT_<DRUG>_QL` | QL in `RESTRICTIONS` | QL in `bronze_restrictions` | 93-96% | |
-| `PCT_PAT_<DRUG>_PREFERRED` | `DUAL_COVERAGE_NOMENCLATURE` = Preferred | `UniversalStatusRollup` starts with Preferred | 90-95% (3-level) | |
+| `PCT_PAT_<DRUG>_PREFERRED` | `DUAL_COVERAGE_NOMENCLATURE` = Preferred | Bayer HPM preferred group (A1); `UniversalStatusRollup` starts with Preferred as fallback when HPM is null / N/A / unknown | 90-95% (3-level) | |
 | `PCT_PAT_<DRUG>_TIER_1_2` / `_TIER_3` / `_TIER_4_PLUS` | `TIER_STATUS` | `RawStatus` tier number | 91% | Replaces Non-Preferred |
 | `..._LOOKBACK` | 12-month rolling | Same | | |
 
@@ -90,11 +99,14 @@ Available from October 2025 (or January 2026 for HPM). No DRG history; tested in
 
 | Feature | Source | Available from |
 | --- | --- | --- |
+| `PCT_PAT_KERENDIA_PA_FLAG` | `bronze_restrictions` PA code, separate 0/1 (A2) | 202510 |
 | `PCT_PAT_KERENDIA_STEP_REQUIRES_SGLT2` | `bronze_st` step product | 202510 |
 | `PCT_PAT_KERENDIA_PA_EGFR_REQ` / `_UACR_REQ` | `bronze_pa_v2` CKD indication | 202510 |
 | `PA_ARS_RATING_MEAN` | `bronze_pa_v2` ARS | 202510 |
-| `PCT_PAT_KERENDIA_MMIT_HAS_ST` | `bronze_restrictions` ST code | 202510 |
+| `PCT_PAT_KERENDIA_MMIT_HAS_ST` | `bronze_restrictions` ST code, separate 0/1 (A2) | 202510 |
+| `PCT_PAT_KERENDIA_ST_FLAG_BUSINESS` | `bronze_st` raw Step Details mapped through `market_access.kerendia_st_mapping` (ST Mapping, Joe Levenzon): single ACEi/ARB background step = standard of care, **not** a step | 202510 |
 | `PCT_PAT_KERENDIA_HPM_<GROUP>` | `bronze_derived_fields` Bayer HPM | 202601 |
+| `PCT_PAT_KERENDIA_PA_*_HF` / `..._ST_FLAG_BUSINESS_HF` (Tier B, optional) | Same sources at `IndicationName = 'Heart Failure (HF)'` (D6); build only if the team wants the HF variant, test in M3 | 202510 |
 
 ### 4.3 Access momentum (family 3)
 
@@ -113,10 +125,11 @@ For the roughly 10% of HCPs whose LAAD payer plans do not map to a formulary, us
 | DRG formulary history | `CPH_DB_PROD.ANALYTICS_V2.ANLT_DRG_FRMLRY_HIST` (Snowflake) | 202107-202511; plan_id; file-derived month | **Ready** | Month labels fixed (file date minus 1); dedup by latest file per month | NBA team |
 | MMIT statuses + restrictions | `market_access.bronze_statuses`, `bronze_restrictions` (Databricks) | 202510-202611 (55 feed dates in UC; 66 in Galaxy) | **Ready** | CKD therapeutic class; latest feed per formulary-drug-month | NBA team |
 | MMIT PA / ST detail | `market_access.bronze_pa_v2`, `bronze_st` | 202510+ | **Ready** | CKD indication; ARS, step product | NBA team |
-| Bayer HPM | `market_access.bronze_derived_fields` | 202601+ (46 feed dates) | **Partial** | 73% "Other" mapping bug at claim level; fix mapping before use; confirm Preferred source (question A1) | NBA team, Market Access |
+| Bayer HPM | `market_access.bronze_derived_fields` | 202601+ (46 feed dates) | **Partial** | 73% "Other" mapping bug at claim level; fix mapping before use; **A1 answered: HPM defines Preferred**, MMIT rollup as fallback | NBA team, Market Access |
 | MMIT bridge (interim cross-check) | `market_access.bronze_iqvia_bridge` | 202510+; OrgId → IMSPayerPlanId | **Replaced** | Use Payer Spine instead; keep bridge only as cross-check | NBA team |
 | **Bayer Payer Spine** | Galaxy Payer Spine IQVIA Bridge + Payer Hierarchy (interim tables) | Expected this week | **Incoming** | Receive tables; map keys (B7); apply Kerendia business rules (B8); check if spine covers DRG history (B10) | Payer data support, NBA team |
 | MASA mapping (DRG history) | `/Volumes/.../kerendia_nba_3_volume/patinet_level_features/notebook_output/MASA_MA_Kerendia_IQVIA_Access_Mapping_at_Plan_Level_01_28_25.xlsb` | Jan 2025 snapshot; 3,680 plans → 1,300 DRG plans | **Ready (fallback)** | Use Payer Spine if it covers DRG (B10); MASA stays as the fallback | NBA team |
+| **ST Mapping** (Kerendia business rules) | `market_access.kerendia_st_mapping` (ingested Nov 30 2026 from `Kerendia_ST_Mapping_20260709_UPDATED.xlsx`) | 101 rows: StepProducts → Mapping by indication (CHF / CKD / HF); single ACEi/ARB step = standard of care | **Ready** | Refresh monthly when Market Access sends an update (overwrite the table, archive the source file in the `kerendia_nba_3_1.market_access` volume); ask Joe which existing Databricks table he referred to | NBA team |
 | Silver tables (SCD2 dims + changes) | `market_access.silver_plan_dim`, `silver_drug_dim`, `silver_status_changes`, `silver_restriction_changes`, `silver_pa_changes` | Rebuilt Nov 24 2026 from Galaxy; 62 weeks; plan_dim: 9,539 OrgIds with SCD2 | **Ready** | Use point-in-time joins on plan_dim; 678 OrgIds changed FormularyId | NBA team |
 | MMIT geography (lives) | `market_access.bronze_states`, `bronze_cbsas`, `bronze_zip_code` | 202510+ | **Ready** | HCP ZIP/CBSA from MDM best affiliation | NBA team |
 | LAAD claims (plan universe) | `PHCDW.PHCDW_STG_CAR.STG_CAR_IQV_LAAD_FCT_RX` + `_DIM_PRD` (Snowflake) | All products, paid claims, 2021+ | **Ready** | No product filter; patient-weighted | NBA team |
@@ -197,13 +210,10 @@ All experiments use the NBA 3.1 HCP-level model, target and validation split; on
 
 ## 10. Open questions
 
-The full questionnaire (26 questions, `NBA_3_1_Market_Access_Questionnaire.xlsx`) is with the Market Access team. The 8 must-answer questions that block this plan:
+The full questionnaire (26 questions, `NBA_3_1_Market_Access_Questionnaire.xlsx`) is with the Market Access team. **A1, A2 and A3 were answered on November 30, 2026** (answers in section 3.2). The must-answer questions that still block this plan:
 
 | # | Question | Blocks |
 | --- | --- | --- |
-| A1 | Which source defines "Preferred" for Kerendia: MMIT rollup or Bayer HPM? | Preferred feature in family 1 |
-| A2 | Is MMIT coding the label prerequisite as a step? Which definition reflects the real barrier? | Whether PA and ST stay separate or merge |
-| A3 | Is the tier number the right common language for Non-Preferred? | Tier features in family 1 |
 | B7 | Payer Spine keys and how they link to MMIT and DRG | Phase 0 |
 | B8 | Kerendia business rules (patient assistance, copay card plans) | Phase 0 |
 | B10 | Can the spine cover DRG history? | Whether DRG history uses spine or MASA |
@@ -217,13 +227,14 @@ The full questionnaire (26 questions, `NBA_3_1_Market_Access_Questionnaire.xlsx`
 | # | Action | Owner |
 | --- | --- | --- |
 | 1 | Receive Payer Spine tables and map keys to MMIT and DRG | Payer data support, NBA team |
-| 2 | Collect Market Access questionnaire answers (must-answer first) | Market Access |
+| 2 | Collect remaining questionnaire answers (B7, B8, B10, C1, D1); A1-A3 answered Nov 30 2026 | Market Access |
 | 3 | Re-run match rate and DRG-MMIT agreement on the Payer Spine | NBA team |
 | 4 | Fix HPM mapping bug (73% "Other") | NBA team |
 | 5 | Build unified DRG + MMIT plan-month access table (Phase 1) | NBA team |
 | 6 | Build patient-weighted HCP features for Kerendia / Jardiance / Farxiga (Phase 3) | NBA team |
 | 7 | Run experiments M0 and M1 (baseline and parity) | NBA team |
 | 8 | Review this plan with the NBA and Market Access teams | NBA team |
+| 9 | ST Mapping loaded Nov 30 2026 as `market_access.kerendia_st_mapping`; refresh on each monthly update from Market Access | NBA team |
 
 ---
 

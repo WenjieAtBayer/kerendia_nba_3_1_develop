@@ -138,10 +138,10 @@ Key `PROVIDER_ID` + `HCP_COHORT_ID`, column `COHORT`, rows = keys.
 | 42 | `hq_email_nba_3_1/kerendia_nba_3_1_hcp_model_hq_email_features.parquet` | `HQ Emails/15_promotional_features_HQ_Emails_new` | 3,648,042 | 23 | 2026-11-20 |
 | 43 | `digital_engagement_nba_3_1/kerendia_nba_3_1_hcp_model_digital_paid_media_features.parquet` | `Digital_Engagement/24_Features_Digital_NBA31` | 8,252,328 | 152 | 2026-11-20 |
 | 44 | `high_intent_signals_nba_3_1/kerendia_nba_3_1_hcp_model_high_intent_features.parquet` | `High_Intent_Signal_Features/25_Features_High_Intent_Signals_NBA31` | 8,252,328 | 37 | 2026-11-23 |
-| 45 | `dtc_nba_3_1/kerendia_nba_3_1_hcp_model_dtc_features.parquet` | **no writer found** (see below) | 8,252,328 | 20 | 2026-11-23 |
+| 45 | `dtc_nba_3_1/kerendia_nba_3_1_hcp_model_dtc_features.parquet` | `DTC/34_promotional_features_DTC` (`HCP_OUT`) | 8,252,328 | 20 | 2026-11-23 |
 | 46 | `oe_nba_3_1/kerendia_nba_3_1_oe_promotional_features.parquet` | `OE/35_OE_Promotional_Features_NBA31` | 8,252,328 | 324 | 2026-11-23 |
 
-**DTC:** the v1 notebook `DTC/34_promotional_features_DTC` writes only the geography tables (`ZIP_OUT` `..._dtc_zip_features`, `SOCIAL_OUT` `..._dtc_social_dma_features`, `SEARCH_OUT` `..._dtc_search_state_features`). The string `hcp_model_dtc` is in neither the v1 nor the `_pg` copy of `DTC/34_promotional_features_DTC` (the 3.0 `04_Promotional_Features/34_promotional_features_DTC` was not checked). The HCP-level table #45 (ZIP already matched to HCP, `DTC_ZIP_MATCHED`, 8 social / search features) exists in the volume, so its notebook is somewhere else (Q2). Fallback if it cannot be found: join `..._dtc_zip_features` (`ZIP5` + `COHORT`) through the HCP ZIP, as in D6.
+**DTC:** `DTC/34_promotional_features_DTC` writes the doctor table #45 (`HCP_OUT`, added in the 23 Nov 2026 QC) and the geography tables (`ZIP_OUT` `..._dtc_zip_features`, `SOCIAL_OUT` `..._dtc_social_dma_features`, `SEARCH_OUT` `..._dtc_search_state_features`). #45 is the universe doctor x 28 cohorts (8,252,328 rows, key `HCP_COHORT_ID`); the doctor's ZIP comes from the MDM best-affiliation practice ZIP (`PHCDW.PUB.CUST_MDM_BEST_AFFL_PUBLISH_PD_OUTP_STATIC.HCP_ZIP` via `BH_ID`), with a `DTC_ZIP_MATCHED` flag and 8 social / search features. #45 can be joined directly on `HCP_COHORT_ID`, as an alternative to joining `..._dtc_zip_features` through the HCP ZIP (D6). (Updated 1 Dec 2026: earlier copies of notebook 34 did not write `HCP_OUT`.)
 
 Not joined: `oe_nba_3_1/..._TEST.parquet`, `_intermediate*/`, `feature_manifest.parquet` (used only for the data dictionary).
 
@@ -194,7 +194,7 @@ Not joined: `oe_nba_3_1/..._TEST.parquet`, `_intermediate*/`, `feature_manifest.
 | ID | Question | Owner |
 | --- | --- | --- |
 | Q1 | Patient features: read `NO` (v1 code writes there, last write 2026-11-03) or `DEV` (D4, later write 2026-11-07 to 11-09, same rows)? | Patient owner |
-| Q2 | Which notebook writes `kerendia_nba_3_1_hcp_model_dtc_features.parquet`? Sync it into v1 | DTC owner |
+| Q2 | Which notebook writes `kerendia_nba_3_1_hcp_model_dtc_features.parquet`? **Answered (1 Dec 2026):** `DTC/34_promotional_features_DTC` (`HCP_OUT`), now on `combine` | DTC owner |
 | Q3 | Claims: confirm `full_2026_11_13` is the run to combine, or rerun with the v1 code | Claims owner |
 | Q4 | Join both `field_core` and `field_core_account`, or only one? | Field owner |
 | Q5 | Commit `NBA 3.1 - Dev - v1` to `combine`; it is now the single source for the combine notebook | Team |

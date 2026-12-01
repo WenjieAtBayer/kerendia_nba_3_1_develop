@@ -133,7 +133,8 @@ Notebooks in `04_Promotional_Features/non_personal_promotional_features/`. Outpu
 | DTC/34_promotional_features_DTC | `dtc_nba_3_1/kerendia_nba_3_1_dtc_zip_features.parquet` | 17 | `ZIP5` + `COHORT` (28); 32,305 ZIPs per cohort; also carries `DMA_CODE`, `STATE_NAME` and both the social and the search columns |
 | same | `dtc_nba_3_1/kerendia_nba_3_1_dtc_social_dma_features.parquet` | 7 | `DMA_CODE` + `COHORT` (28); 210 DMAs per cohort |
 | same | `dtc_nba_3_1/kerendia_nba_3_1_dtc_search_state_features.parquet` | 7 | `STATE_NAME` + `COHORT`; 51 states; **c1-c8 missing** |
-| no notebook in the branch (folder `OE/` has only the client summary) | `oe_nba_3_1/kerendia_nba_3_1_oe_promotional_features.parquet` | 320 | `PROVIDER_ID` + `HCP_COHORT_ID`, `COHORT` (28) |
+| same (`HCP_OUT`) | `dtc_nba_3_1/kerendia_nba_3_1_hcp_model_dtc_features.parquet` | 20 | `HCP_COHORT_ID` (28); universe doctor x cohort, 8,252,328 rows; doctor ZIP from the MDM best-affiliation practice ZIP, `DTC_ZIP_MATCHED` flag, 8 social / search features |
+| OE/35_OE_Promotional_Features_NBA31 | `oe_nba_3_1/kerendia_nba_3_1_oe_promotional_features.parquet` | 320 | `PROVIDER_ID` + `HCP_COHORT_ID`, `COHORT` (28) |
 | same | `oe_nba_3_1/..._TEST.parquet` | 164 | 1 cohort (c28): a test, not used |
 | 51_digital_nba_phase1_features | `V30/hcp_level_model/dev_folder/notebook_output/nba_3_1_digital_phase1/hcp_digital_phase1_features` | 160 | `COHORT_ID` with 21 ids of another calendar (`2025-01_offset7`, ...), not c1-c28; 5,893,532 rows |
 | 53_digital_nba_phase2_high_intent_features | `V30/.../nba_3_1_digital_phase2/hcp_digital_phase2_high_intent_features` | - | output does not exist |
@@ -199,11 +200,11 @@ The cohort column has three names (`COHORT_ID`, `cohort_id`, `COHORT`).
 
 So some outputs come from a different version of the code than the one on `combine`.
 
-**N4. Missing from the branch.** The static notebooks (07, 08, 33, folder `NBA 3.1 Static Feature Notebooks/`) are not on `combine`. No writer was found in the scanned notebooks for `claim_comorbidity`, `competitor_nbrx_share`, `market_event_features`, `competitor_share_features`, OE and the two field account tables.
+**N4. Missing from the branch.** The static notebooks (07, 08, 33, folder `NBA 3.1 Static Feature Notebooks/`) are not on `combine`. No writer was found in the scanned notebooks for `claim_comorbidity`, `competitor_nbrx_share`, `market_event_features`, `competitor_share_features` and the two field account tables. (Updated 1 Dec 2026: OE is written by `OE/35_OE_Promotional_Features_NBA31`, now on `combine`.)
 
 **N5. Not 3.1-ready.** MMIT, FTP, copay and clickstream have no 3.1 cohort output. Digital phase 1 is in the 3.0 volume with its own cohort ids (21 ids like `2025-01_offset7`); phase 2 and `digital_features_phase1` do not exist. FTP (4,556 rows) and copay (276,533 rows) have no cohort column.
 
-**N6. DTC search by state misses c1-c8.** The ZIP table already carries `DMA_CODE`, `STATE_NAME` and the social and search columns, so the combine may need only the ZIP table (to confirm with the owner).
+**N6. DTC search by state misses c1-c8.** The ZIP table already carries `DMA_CODE`, `STATE_NAME` and the social and search columns, so the combine may need only the ZIP table (to confirm with the owner). Update 1 Dec 2026: notebook 34 also writes the doctor-level table `..._hcp_model_dtc_features` (4.6), which already matches each universe doctor to a ZIP.
 
 **N7. Size.** About 18,000 columns over all tables of section 4 (key and metadata columns included):
 * claims 8,517

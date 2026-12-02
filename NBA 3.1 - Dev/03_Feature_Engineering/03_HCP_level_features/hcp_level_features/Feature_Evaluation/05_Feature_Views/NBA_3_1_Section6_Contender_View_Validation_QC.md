@@ -23,18 +23,18 @@ NB01 and NB03 also write a `..._hcp_provider_...` copy keyed by `PROVIDER_ID` (c
 
 Column counts are by name pattern on the output schema (spot check 2026-11-27).
 
-| View | NB01 Rx | NB02 Lab | NB03 Dx | NB05 Rx NPS | NB06 Eligible | Track C view built? |
-| --- | --- | --- | --- | --- | --- | --- |
-| V1 Kerendia writing | 234 Kerendia claim columns | - | - | 9 Kerendia patient-start columns | - | No (Track R = register) |
-| V2 Claim type | 162 rejected columns; 0 paid / reversed | - | - | - | - | No |
-| V3 SGLT2 add-on pool | SGLT2 claim counts only; add-on / switch features in progress | - | - | SGLT2 start columns | - | No (NB01 work in progress) |
-| V6 Eligible panel | - | 24 eligible columns | - | - | 140 eligible columns | No |
-| V7 CKD stage mix | - | 45 stage columns (by test) | 108 stage columns (coded Dx stage) | - | 63 stage columns (PJ06 Dx-first label) | No |
-| V8 HF | - | - | - | - | 80 HF columns (16 HFpEF proxy) | No |
-| V9 T1D + CKD | - | - | T1D codes counted as stage 0 | - | 16 T1D columns | No |
-| V10 Lab monitoring | - | 66 test columns (GFR / UACR / K / HbA1c) | - | - | - | No |
-| F9 Completeness | - | - | - | - | - | No |
-| F10 Trends | 12 `RATIO_..._IN_PRIOR_3_LAST_3_MONTH` | 0 | 0 | 0 | 0 | No |
+| View | NB01 Rx | NB02 Lab | NB03 Dx | NB05 Rx NPS | NB06 Eligible |
+| --- | --- | --- | --- | --- | --- |
+| V1 Kerendia writing | 234 Kerendia claim columns | - | - | 9 Kerendia patient-start columns | - |
+| V2 Claim type | 162 rejected columns; 0 paid / reversed | - | - | - | - |
+| V3 SGLT2 add-on pool | SGLT2 claim counts only; add-on / switch features in progress | - | - | SGLT2 start columns | - |
+| V6 Eligible panel | - | 24 eligible columns | - | - | 140 eligible columns |
+| V7 CKD stage mix | - | 45 stage columns (by test) | 108 stage columns (coded Dx stage) | - | 63 stage columns (PJ06 Dx-first label) |
+| V8 HF | - | - | - | - | 80 HF columns (16 HFpEF proxy) |
+| V9 T1D + CKD | - | - | T1D codes counted as stage 0 | - | 16 T1D columns |
+| V10 Lab monitoring | - | 66 test columns (GFR / UACR / K / HbA1c) | - | - | - |
+| F9 Completeness | - | - | - | - | - |
+| F10 Trends | 12 `RATIO_..._IN_PRIOR_3_LAST_3_MONTH` | 0 | 0 | 0 | 0 |
 
 ## 3. Validation per contender view
 
@@ -96,7 +96,7 @@ Checked 2026-11-27 by reading cells 1, 3, 8, 11 and 13 (cell 13 first part only)
 
 **Verdict: In progress.** Per the team (2026-11-30), the SGLT2 add-on pool features are being added to the Rx notebook (NB01, `01_claim_rx_monthly_cohort`), built from the **switch** and **add-on** flags of PJ01. Re-check V3 on the next full run once NB01 writes them: column list, point-in-time (flags up to the cohort cutoff) and a recount against the PJ01 flags.
 
-### V4 Calls, V5 Practice: "Out of scope"
+### V4 Calls, V5 Practice: 
 
 Present in Personal Promotional Features Notebooks.
 

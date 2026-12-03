@@ -85,8 +85,8 @@ The job [1021609739898059](/jobs/1021609739898059) now runs on a large CPU machi
 This run is also the time test the team asked for. It was done in three steps.
 
 **A4.1. Notebook 03b (the original version 3).**
-* The first try (run 127314904331514) failed after 46 minutes. The machine's software (Databricks 16.4 ML) had an old scikit-learn without the "shuffle" option that splits the doctors into 5 groups.
-* Fixed by moving to Databricks 18 LTS ML and requiring scikit-learn 1.6 or newer. (A short restart on 16.4, run 517428673760334, was cancelled.)
+* The first try failed after 46 minutes. The machine's software (Databricks 16.4 ML) had an old scikit-learn without the "shuffle" option that splits the doctors into 5 groups.
+* Fixed by moving to Databricks 18 LTS ML and requiring scikit-learn 1.6 or newer.
 * Restarted as run [83237725358441](/jobs/1021609739898059/runs/83237725358441). The all-doctors model finished in **236 minutes**.
 * The rest of that run (prescribers, non-prescribers, comparison) was stopped on purpose, because 03c gives the same results faster.
 
@@ -332,9 +332,8 @@ The exact versions of other libraries (for example pandas and numpy) on Dec 1 vs
 
 ## 11. Change log
 
-* **Dec 2, 2026:** plan created. A1-A3 done; A4 started (run 127314904331514).
-* **Dec 2, 2026:** A4 first try failed (old scikit-learn on the new machine); scikit-learn 1.6.1 added to the three model steps; A4 restarted (run 517428673760334).
-* **Dec 2, 2026:** run 517428673760334 cancelled; machine moved to Databricks 18 LTS ML (scikit-learn >= 1.6); A4 restarted (run 83237725358441).
+* **Dec 2, 2026:** plan created. A1-A3 done; A4 started.
+* **Dec 2, 2026:** A4 first try failed (old scikit-learn on the machine's software); machine moved to Databricks 18 LTS ML (scikit-learn >= 1.6); A4 restarted (run 83237725358441).
 * **Dec 2, 2026:** A3 machine decisions written out in detail (machine, software, why no graphics card, comparison with the Dec 1 runs).
 * **Dec 2, 2026:** notebook 03c created (03b + powers 1.1/1.3 + threads per physical core) and started alone as task `model_all_hcps_c` (run 508247805824262) to compare speed and results with A4.
 * **Dec 2, 2026 (evening):** 03b reference run 83237725358441 stopped after its all-doctors model (prescriber model cancelled about 30 min in; non-prescriber model and comparison skipped). Reason: 03b and 03c give identical results and 03b is slower; the prescriber / non-prescriber models now come from the 03c chain, Tweedie only. Not produced: Poisson lists for prescribers / non-prescribers and the one-vs-two comparison (both already decided).

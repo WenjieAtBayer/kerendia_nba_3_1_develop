@@ -173,7 +173,8 @@ FARXIGA_LOE_DATE = event_date("FARXIGA_LOE")
 ENTRESTO_LOE_DATE = event_date("ENTRESTO_LOE")
 
 # FDA approval dates (confirm with Medical); no entry = feature not built
-APPROVAL_DATES = {"INVOKANA": "2013-03-29", "FARXIGA": "2014-01-08", "JARDIANCE": "2014-08-01", "ENTRESTO": "2015-07-07"}
+APPROVAL_DATES = {"INVOKANA": "2013-03-29", "FARXIGA": "2014-01-08", "JARDIANCE": "2014-08-01", "ENTRESTO": "2015-07-07",
+                  "KERENDIA": "2021-07-09"}   # Kerendia: first FDA approval (CKD with T2D)
 # NBA 3.0 date floors: Dx and Rx on or after the CKD-indication approval
 DATE_FLOORS = {"INVOKANA": "2019-10-01", "FARXIGA": "2021-04-01"}
 
@@ -189,7 +190,12 @@ RX01_DRUG_GROUPS = {
     "JARDIANCE":     ["JARDIANCE"],
     "STEROIDAL_MRA": ["SPIRONOLACTONE", "EPLERENONE"],
     "ENTRESTO":      ENTRESTO_PRODUCTS,
+    "KERENDIA":      ["KERENDIA"],      # in Rx_01_new since the 2026-12-04 re-pull (00_Write_HCP_Inputs_31), rejected claims kept
 }
+# Drug groups that Rx_01_new does not hold, with the Rx input to read them from (group -> Delta path). Empty: every
+# group is in Rx_01_new. Note: the 3.1 Rx event input (rx_input_claims_total_events_and_first_occ_features_input)
+# holds paid claims only, so it is not used for adoption features.
+RX01_EXTRA_SOURCES = {}
 
 # LRx V7 PRODUCT_GROUP groups (31_Competitor_drugs_NBRX_share, 36_market_event_features)
 V7_DRUG_GROUPS = {

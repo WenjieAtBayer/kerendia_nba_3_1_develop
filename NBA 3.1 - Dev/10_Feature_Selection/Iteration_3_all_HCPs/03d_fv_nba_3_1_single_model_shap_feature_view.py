@@ -3,6 +3,10 @@
 # MAGIC %md
 # MAGIC # NBA 3.1 Single-Model SHAP Importance on the Test Months (c25-c26), feature view source + business-protected + MMIT features
 # MAGIC
+# MAGIC **Update 2026-12-10 (step 2).** New defaults: `FV_TABLE` = `kerendia_nba_3_1.fv_combined_physician_data_test` (base feature view + 44 step 2 features); `FV_DICTIONARY_PATH` = `combined_2026_12_10_step2_full/hcp_combined/kerendia_nba_3_1_hcp_feature_dictionary` (17,481 features). Outputs go to `OUT_RUN_NAME` (default `combined_2026_12_10_step2_full`; empty = `RUN_NAME`) while all inputs stay under `RUN_NAME` (`combined_2026_11_26_full`). With `STEP2_FEATURES_CSV` empty, the new non-MMIT feature-view features are added automatically as `step2_new` (protected). The 103 MMIT features now also count as `BUSINESS_PROTECTED` (`BP_INDICATION` = `MMIT`). Features in `BLOCK_FEATURES_CSV` (default `combined_2026_12_10_step2_full/feature_selection/block_race_features.csv`: 12 race features, TERR_SDOH_WHITE / HISPANIC, COUNTY_SDOH_WHITE and 9 ACS race / race-poverty shares) are removed from every candidate group before shadows are drawn; copy saved as `blocked_features.csv`. Expected candidates: 11,061 + 68 + 103 + 44 - 12 = **11,264**. To repeat the earlier run, type the base table, the `combined_2026_12_02_fv` dictionary, `combined_2026_11_26_full` and an empty block list into the boxes.
+# MAGIC
+# MAGIC ---
+# MAGIC
 # MAGIC **03d_fv (clone of `03d_bp`, 2026-12-08).** Features are read from the UC feature view `FV_TABLE` (default `ph-com-ai-us-prod-catalog-2553213839599380.kerendia_nba_3_1.fv_combined_physician_data`), with CATEGORY / SUB_CATEGORY from its dictionary `FV_DICTIONARY_PATH` (`combined_2026_12_02_fv`). The old sampled table is used **only for row keys** (`SPLIT`, `SAMPLE_GROUP`, `IS_EXISTING_WRITER`, `WEIGHT_*`), joined on `HCP_COHORT_ID`, so the rows are the same as in 03d / 03d_bp and the C27-C28 holdout is left out. Candidates = statistical candidates that exist in the feature view (24-month sample: 11,111 - 50 = 11,061) + business features not in that list (68) + the **103 MMIT features** (Market access / MMIT plan / geo access, new in the feature view, all protected) = **11,232**. The 50 statistical candidates the feature view lacks (SGLT2 / Farxiga / Jardiance NBRx count and share) are dropped and listed in `missing_from_fv_statistical_50.csv`. Output tag defaults to `_single_24m_fv` (must contain `_fv`); outputs add `MMIT_PROTECTED`, `SOURCE_GROUP`, `mmit_tier_counts.csv`, `candidate_counts_by_category.csv`, `candidate_features.csv`. Smoke test = first 200 candidates + every business and MMIT feature. Optional `TRAIN_COHORTS` (e.g. `c20,c21,c22,c23,c24`) limits the training cohorts; empty = all; the test months c25-c26 are unchanged.
 # MAGIC
 # MAGIC ---
@@ -65,9 +69,10 @@ dbutils.widgets.text("SHAP_CHUNK", "20000")
 # 03d_bp: business-protected features (HF / SGLT2 / T1D) added to the statistical candidates; empty = default path under STAT_DIR
 dbutils.widgets.text("BUSINESS_PROTECT_CSV", "")
 # 03d_fv: features come from the UC feature view; its own feature dictionary gives CATEGORY / SUB_CATEGORY
-dbutils.widgets.text("FV_TABLE", "ph-com-ai-us-prod-catalog-2553213839599380.kerendia_nba_3_1.fv_combined_physician_data")
+# 10 Dec 2026: default = the _test feature view (base table + the 44 step 2 features)
+dbutils.widgets.text("FV_TABLE", "ph-com-ai-us-prod-catalog-2553213839599380.kerendia_nba_3_1.fv_combined_physician_data_test")
 dbutils.widgets.text("FV_DICTIONARY_PATH", "/Volumes/ph-com-ai-us-prod-catalog-2553213839599380/kerendia_nba_3/kerendia_nba_3_1_volume/"
-                     "hcp_level_model/dev_pipeline/notebook_output/combined_2026_12_02_fv/hcp_combined/kerendia_nba_3_1_hcp_feature_dictionary")
+                     "hcp_level_model/dev_pipeline/notebook_output/combined_2026_12_10_step2_full/hcp_combined/kerendia_nba_3_1_hcp_feature_dictionary")
 # Training cohorts to use, comma-separated (e.g. c20,c21,c22,c23,c24); empty = all training cohorts. Test months are unchanged.
 dbutils.widgets.text("TRAIN_COHORTS", "")
 # 10 Dec 2026 (feature selection step 2). Empty / default values = the earlier 03d_fv run, unchanged.
@@ -78,6 +83,11 @@ dbutils.widgets.text("OUT_VERSION", "")
 # Model size: a lower learning rate gives more trees, a lower min_child_samples lets rare features split
 dbutils.widgets.text("LEARNING_RATE", "0.05")
 dbutils.widgets.text("MIN_CHILD_SAMPLES", "100")
+# OUT_RUN_NAME: run folder for the outputs (inputs stay on RUN_NAME); empty = RUN_NAME
+dbutils.widgets.text("OUT_RUN_NAME", "combined_2026_12_10_step2_full")
+# BLOCK_FEATURES_CSV: CSV with a FEATURE column; these features are removed from every candidate group (race features); empty = no block
+dbutils.widgets.text("BLOCK_FEATURES_CSV", "/Volumes/ph-com-ai-us-prod-catalog-2553213839599380/kerendia_nba_3/kerendia_nba_3_1_volume/"
+                     "hcp_level_model/dev_pipeline/notebook_output/combined_2026_12_10_step2_full/feature_selection/block_race_features.csv")
 
 SEGMENT        = "all"
 RUN_NAME       = dbutils.widgets.get("RUN_NAME").strip()
@@ -100,6 +110,8 @@ STEP2_FEATURES_CSV = dbutils.widgets.get("STEP2_FEATURES_CSV").strip()
 OUT_VERSION        = dbutils.widgets.get("OUT_VERSION").strip()
 LEARNING_RATE      = float(dbutils.widgets.get("LEARNING_RATE") or 0.05)
 MIN_CHILD_SAMPLES  = int(dbutils.widgets.get("MIN_CHILD_SAMPLES") or 100)
+OUT_RUN_NAME       = dbutils.widgets.get("OUT_RUN_NAME").strip() or RUN_NAME
+BLOCK_FEATURES_CSV = dbutils.widgets.get("BLOCK_FEATURES_CSV").strip()
 assert 0 < LEARNING_RATE <= 0.3 and MIN_CHILD_SAMPLES >= 1 and (OUT_VERSION == "" or OUT_VERSION.startswith("_"))
 assert DEVICE == "cpu" and OUT_TAG.startswith("_single") and "_fv" in OUT_TAG and 0 < NON_NBRX_SHARE <= 1 and 1.0 < TWEEDIE_POWER < 2.0
 assert SHAP_CHUNK > 0 and LOAD_CHUNK > 0 and N_BOOT > 0
@@ -124,7 +136,9 @@ EXPECTED_SAMPLE_ROWS = {"all_hcps_24_train_months": 7_662_876}.get(SAMPLE_NAME)
 MMIT_CATEGORY, MMIT_SUB_CATEGORY = "Market access", "MMIT plan / geo access"
 TRAIN_COHORT_LIST = [c.strip().lower() for c in dbutils.widgets.get("TRAIN_COHORTS").split(",") if c.strip()]
 assert len(TRAIN_COHORT_LIST) == len(set(TRAIN_COHORT_LIST)), "TRAIN_COHORTS has repeated cohorts"
-OUT_DIR  = f"{FS_DIR}model_based{OUT_TAG}/{SEGMENT}{OUT_VERSION}/"
+# Outputs go under OUT_RUN_NAME; inputs (sample keys, dictionaries, statistical lists, business CSV) stay under RUN_NAME
+OUT_FS_DIR = f"{DEV}{OUT_RUN_NAME}/feature_selection/_sample_{SAMPLE_NAME}/"
+OUT_DIR  = f"{OUT_FS_DIR}model_based{OUT_TAG}/{SEGMENT}{OUT_VERSION}/"
 assert OUT_DIR.startswith(VOL31) and "kerendia_nba_3_volume" not in OUT_DIR
 EXPERIMENT = "/Users/patricio.guledjian.ext@bayer.com/kerendia_nba_3_1_model_based_selection"
 # Logged 12-month model (03c v3c, _full_rows_c2) and its saved outputs, used for the load check
@@ -197,6 +211,7 @@ print(f"LEARNING_RATE={LEARNING_RATE}  MIN_CHILD_SAMPLES={MIN_CHILD_SAMPLES}  ST
 print(f"machine: {LOGICAL_CORES} logical cores -> {N_THREADS} LightGBM threads, {MEM_LIMIT_GB:.0f} GB, lightgbm {lgb.__version__}")
 print("Lists :", STAT_DIR)
 print("Output:", OUT_DIR)
+print("Block :", BLOCK_FEATURES_CSV or "-")
 mem("start")
 
 # COMMAND ----------
@@ -229,30 +244,55 @@ STAT_CANDIDATES = set(in_list.index)
 # Business-protected features (HF / SGLT2 / T1D): added to the candidates even if the clean-up removed them
 BP = pd.read_csv(BUSINESS_PROTECT_CSV)
 assert BP.FEATURE.is_unique and len(BP) > 0, "business list empty or with repeated features"
-BUSINESS_PROTECTED = set(BP.FEATURE)
+BP_CSV_SET = set(BP.FEATURE)                 # the business-protection CSV only (HF / SGLT2 / T1D)
+BUSINESS_PROTECTED = set(BP_CSV_SET)         # MMIT features are added below (10 Dec 2026)
 BP_DRUG = dict(zip(BP.FEATURE, BP.DRUG)); BP_INDICATION = dict(zip(BP.FEATURE, BP.INDICATION))
 BP_NEW = sorted(BUSINESS_PROTECTED - set(in_list.index))   # not in the statistical lists
 # Features in the feature view's dictionary but not in the old sample dictionary
 NEW_IN_FV = set(dictionary.index[dictionary.index.isin(FV_COLUMNS)]) - set(old_dictionary.FEATURE_NAME)
-# Step 2 new features (10 Dec 2026): read from STEP2_FEATURES_CSV, all protected; none when the widget is empty
+# Step 2 new features (10 Dec 2026): from STEP2_FEATURES_CSV when given; when empty, every new feature-view feature
+# that is not MMIT, not statistical and not in the business CSV (auto). All protected (always candidates).
+STEP2_SOURCE = "csv" if STEP2_FEATURES_CSV else "auto"
 STEP2_NEW = set(pd.read_csv(STEP2_FEATURES_CSV).FEATURE) if STEP2_FEATURES_CSV else set()
 assert STEP2_NEW <= NEW_IN_FV, f"step 2 features not new in the feature view: {sorted(STEP2_NEW - NEW_IN_FV)[:10]}"
 # MMIT market-access features: the other new features, all in the MMIT sub-category; all protected
 _nm = dictionary.loc[sorted(NEW_IN_FV - STEP2_NEW)]
 MMIT_PROTECTED = set(_nm.index[(_nm.CATEGORY == MMIT_CATEGORY) & (_nm.SUB_CATEGORY == MMIT_SUB_CATEGORY)])
-# New features that are neither MMIT nor on the step 2 list are left out (allowed only with a step 2 list)
-NEW_LEFT_OUT = sorted(NEW_IN_FV - STEP2_NEW - MMIT_PROTECTED)
+if STEP2_SOURCE == "auto":
+    STEP2_NEW = NEW_IN_FV - MMIT_PROTECTED - STAT_CANDIDATES - BP_CSV_SET
+# New features that are neither MMIT nor step 2 are left out (only possible with a step 2 CSV)
+NEW_LEFT_OUT = sorted(NEW_IN_FV - STEP2_NEW - MMIT_PROTECTED - STAT_CANDIDATES - BP_CSV_SET)
 assert len(MMIT_PROTECTED) > 0 and (STEP2_FEATURES_CSV or not NEW_LEFT_OUT), \
     f"a new feature-view feature is not an MMIT market-access feature: {NEW_LEFT_OUT[:10]}"
-assert not MMIT_PROTECTED & (STAT_CANDIDATES | BUSINESS_PROTECTED)
-assert not STEP2_NEW & (STAT_CANDIDATES | BUSINESS_PROTECTED | MMIT_PROTECTED)
+assert not MMIT_PROTECTED & (STAT_CANDIDATES | BP_CSV_SET)
+assert not STEP2_NEW & (STAT_CANDIDATES | BP_CSV_SET | MMIT_PROTECTED)
+# 10 Dec 2026: MMIT features count as business-protected (MMIT_PROTECTED and SOURCE_GROUP=mmit are kept)
+BUSINESS_PROTECTED = BP_CSV_SET | MMIT_PROTECTED
+BP_DRUG.update({f: "MMIT" for f in MMIT_PROTECTED}); BP_INDICATION.update({f: "MMIT" for f in MMIT_PROTECTED})
+# 10 Dec 2026: blocked features (race) are removed from every group, protected ones included, before shadows are drawn
+if BLOCK_FEATURES_CSV:
+    _blk = pd.read_csv(BLOCK_FEATURES_CSV)
+    assert len(_blk) > 0 and _blk.FEATURE.is_unique, "block list empty or with repeated features"
+    BLOCKED = set(_blk.FEATURE)
+else:
+    BLOCKED = set()
+assert BLOCKED <= set(dictionary.index) and BLOCKED <= FV_COLUMNS, \
+    f"blocked feature not in the dictionary or the feature view: {sorted(BLOCKED - (set(dictionary.index) & FV_COLUMNS))}"
+N_BLOCKED = len(BLOCKED & (STAT_CANDIDATES | BUSINESS_PROTECTED | STEP2_NEW))
+N_EXPECTED = N_STAT_CANDIDATES + len(BP_NEW) + len(MMIT_PROTECTED) + len(STEP2_NEW) - N_BLOCKED
+STAT_CANDIDATES -= BLOCKED; BUSINESS_PROTECTED -= BLOCKED; MMIT_PROTECTED -= BLOCKED; STEP2_NEW -= BLOCKED
+BP_NEW = [f for f in BP_NEW if f not in BLOCKED]
+in_list = in_list[~in_list.index.isin(BLOCKED)]
+N_STAT_CANDIDATES = len(STAT_CANDIDATES)
+print(f"blocked ({BLOCK_FEATURES_CSV or '-'}): {len(BLOCKED)} listed, {N_BLOCKED} removed from the candidates: {sorted(BLOCKED)}")
 in_list = in_list.reindex(sorted(STAT_CANDIDATES | BUSINESS_PROTECTED | MMIT_PROTECTED | STEP2_NEW), fill_value=False)
 CANDIDATES = sorted(in_list.index)
 assert set(CANDIDATES) <= FV_COLUMNS and set(CANDIDATES) <= set(dictionary.index), "candidate not in the feature view or its dictionary"
-assert len(CANDIDATES) == N_STAT_CANDIDATES + len(BP_NEW) + len(MMIT_PROTECTED) + len(STEP2_NEW)
+assert len(CANDIDATES) == N_STAT_CANDIDATES + len(BP_NEW) + len(MMIT_PROTECTED) + len(STEP2_NEW) == N_EXPECTED
+assert not BLOCKED & set(CANDIDATES), "a blocked feature is still a candidate"
 SOURCE_GROUP = {f: ("step2_new" if f in STEP2_NEW else "mmit" if f in MMIT_PROTECTED else "business_new" if f in BP_NEW
                     else "statistical") for f in CANDIDATES}
-print(f"step 2 new features (protected): {len(STEP2_NEW)}; new features left out: {len(NEW_LEFT_OUT)} {NEW_LEFT_OUT}")
+print(f"step 2 new features (protected, {STEP2_SOURCE}): {len(STEP2_NEW)}; new features left out: {len(NEW_LEFT_OUT)} {NEW_LEFT_OUT}")
 CAND_DF = pd.DataFrame({"FEATURE": CANDIDATES,
                         "CATEGORY": dictionary.CATEGORY.reindex(CANDIDATES).values,
                         "SUB_CATEGORY": dictionary.SUB_CATEGORY.reindex(CANDIDATES).values,
@@ -281,8 +321,8 @@ if SMOKE:
     CANDIDATES = sorted(set(CANDIDATES[:SMOKE_FEATURES]) | BUSINESS_PROTECTED | MMIT_PROTECTED | STEP2_NEW)
 print(f"statistical: {N_STAT_LISTED:,} listed, {len(STAT_MISSING_FROM_FV)} not in the feature view (dropped), "
       f"{N_STAT_CANDIDATES:,} used; MMIT (protected): {len(MMIT_PROTECTED)}")
-print(f"business list {BUSINESS_PROTECT_CSV}: {len(BUSINESS_PROTECTED)} features, {len(BP_NEW)} new, "
-      f"{len(BUSINESS_PROTECTED) - len(BP_NEW)} already statistical candidates")
+print(f"business list {BUSINESS_PROTECT_CSV}: {len(BP_CSV_SET)} features, {len(BP_NEW)} new; "
+      f"business-protected incl. MMIT (after the block): {len(BUSINESS_PROTECTED)}")
 CPOS    = {f: j for j, f in enumerate(CANDIDATES)}
 FEAT_ID = {f: f"f{j:05d}" for j, f in enumerate(CANDIDATES)}   # LightGBM names (some real names contain '<')
 P = len(CANDIDATES)
@@ -789,7 +829,9 @@ summary = {"notebook_version": "03d_fv", "smoke_test": SMOKE, "run_name": RUN_NA
            "mmit_features": len(MMIT_PROTECTED), "tiers_mmit": IMP[IMP.MMIT_PROTECTED].TIER.value_counts().to_dict(),
            "step2_features_csv": STEP2_FEATURES_CSV, "step2_features": len(STEP2_NEW), "new_features_left_out": NEW_LEFT_OUT,
            "tiers_step2": IMP[IMP.STEP2_NEW].TIER.value_counts().to_dict(), "out_version": OUT_VERSION,
-           "learning_rate": LEARNING_RATE, "min_child_samples": MIN_CHILD_SAMPLES}
+           "learning_rate": LEARNING_RATE, "min_child_samples": MIN_CHILD_SAMPLES,
+           "fv_table": FV_TABLE, "output_run_name": OUT_RUN_NAME, "step2_source": STEP2_SOURCE,
+           "block_features_csv": BLOCK_FEATURES_CSV, "blocked_features": sorted(BLOCKED), "n_blocked": N_BLOCKED}
 if WRITE_OUTPUT:
     IMP.to_parquet(OUT_DIR + "shap_importance_test.parquet", index=False)
     IMP.to_csv(OUT_DIR + "shap_importance_test.csv", index=False)
@@ -803,6 +845,8 @@ if WRITE_OUTPUT:
     COUNTS_DF.to_csv(OUT_DIR + "candidate_counts_by_category.csv", index=False)
     CAND_DF.to_csv(OUT_DIR + "candidate_features.csv", index=False)
     MISSING_DF.to_csv(OUT_DIR + "missing_from_fv_statistical_50.csv", index=False)
+    # 10 Dec 2026: copy of the block list used for this run
+    (pd.read_csv(BLOCK_FEATURES_CSV) if BLOCK_FEATURES_CSV else pd.DataFrame({"FEATURE": []})).to_csv(OUT_DIR + "blocked_features.csv", index=False)
     pd.DataFrame(MEM_LOG).to_csv(OUT_DIR + "memory.csv", index=False)
     PRED.to_parquet(OUT_DIR + "test_predictions.parquet", index=False)
     with open(OUT_DIR + "run_summary.json", "w") as fh:
@@ -814,7 +858,7 @@ if WRITE_OUTPUT:
                             "n_business_features": len(BUSINESS_PROTECTED), "n_business_new": len(BP_NEW),
                             "n_business_strong": int((IMP.TIER[IMP.BUSINESS_PROTECTED] == "Strong").sum())})
         for fn in ["shap_importance_test.csv", "shadow_bar.csv", "test_metrics.csv", "tier_counts.csv", "business_tier_counts.csv", "mmit_tier_counts.csv", "candidate_counts_by_category.csv",
-                   "missing_from_fv_statistical_50.csv", "memory.csv", "run_summary.json"]:
+                   "missing_from_fv_statistical_50.csv", "blocked_features.csv", "memory.csv", "run_summary.json"]:
             mlflow.log_artifact(OUT_DIR + fn)
     print("outputs written to", OUT_DIR)
 print(json.dumps({k: v for k, v in summary.items() if k != "base_params"}, indent=1, default=str))

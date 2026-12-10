@@ -90,6 +90,14 @@ Everything runs on test copies first, so Sehar's tables are not touched and her 
 * For the EOD: HQ email flag works as designed (decision D7); DTC social data missing from c26 (source refresh needed); 50 SGLT2 / GLP-1 / MRA NBRx features stay out because the old competitor-share notebook was replaced by `fv_lrx_competitor_share` (Combine: "to be confirmed").
 * Step 1 ideas not done: removing same-value FTP features, the duplicate Competitor share copy and OE counts that stop after c21; a DX CKD-stage family; speaker "ever" versions.
 
+## 7. Comparing the five model iterations (10 Dec 2026)
+The team ran five iterations on the new combined table (job `1021609739898059`: iteration 1 in run 203549473985726, iterations 2-5 in run 110877431596001). Full explanation in `Review/03_iteration_comparison.md`; CSVs in `feature_selection/_sample_all_hcps_24_train_months/iteration_comparison/`.
+
+* **Iteration 1 (LightGBM) vs 2 (XGBoost): top 2,000 overlap is 54% (1,087), not 99%.** Top 100: 72%. Features above noise in both: 352 (it1 555, it2 867). The mix by category is almost the same (e.g. Claims 1,024 vs 997). In a sample check, 72% of the features only in the it1 top 2,000 have a close stand-in (rank corr >= 0.7) in the it2 top 2,000, so most of the difference is which near-copy gets the credit; 786 of the 913 it1-only features are below noise anyway.
+* **Iteration 4 (claims-free) vs 5 (on top of claims):** rank correlation 0.63; only 6 of the top 15 and 45 of the top 100 are shared. Above noise: 259 in it4, 91 in it5. Iteration 5 is the basis for decisions.
+* **Top 15 per non-claims group (iteration 5, above noise only): 73 features.** Market access (access) 15, Market access (payer split of claims) 15, Promotional personal 15, Static HCP 15, Promotional non-personal 8, Veeva Link 5. Calendar features are all noise.
+* **Watch-outs:** "Market access - payer split of claims" (573 features: approved / rejected / Medicare / federal) and the two writing-status features in High intent signals (`MONTHS_SINCE_FIRST_KERENDIA_RX`, `KERENDIA_WRITER_EVER_FLAG`) come from claims, so they are not true non-claims levers.
+
 ---
 
 # Appendix: details

@@ -70,6 +70,14 @@ dbutils.widgets.text("FV_DICTIONARY_PATH", "/Volumes/ph-com-ai-us-prod-catalog-2
                      "hcp_level_model/dev_pipeline/notebook_output/combined_2026_12_02_fv/hcp_combined/kerendia_nba_3_1_hcp_feature_dictionary")
 # Training cohorts to use, comma-separated (e.g. c20,c21,c22,c23,c24); empty = all training cohorts. Test months are unchanged.
 dbutils.widgets.text("TRAIN_COHORTS", "")
+# 10 Dec 2026 (feature selection step 2). Empty / default values = the earlier 03d_fv run, unchanged.
+# STEP2_FEATURES_CSV: CSV with a FEATURE column; these new features are added to the candidates (like the MMIT group)
+dbutils.widgets.text("STEP2_FEATURES_CSV", "")
+# OUT_VERSION: appended to the output folder name, e.g. "_v2" -> .../model_based<OUT_TAG>/all_v2/
+dbutils.widgets.text("OUT_VERSION", "")
+# Model size: a lower learning rate gives more trees, a lower min_child_samples lets rare features split
+dbutils.widgets.text("LEARNING_RATE", "0.05")
+dbutils.widgets.text("MIN_CHILD_SAMPLES", "100")
 
 SEGMENT        = "all"
 RUN_NAME       = dbutils.widgets.get("RUN_NAME").strip()
@@ -88,6 +96,11 @@ LOAD_CHUNK     = int(dbutils.widgets.get("LOAD_CHUNK") or 2000)
 SMOKE          = dbutils.widgets.get("SMOKE_TEST") == "true" or OUT_TAG.endswith("_smoke")
 N_BOOT         = 20 if SMOKE else int(dbutils.widgets.get("N_BOOT") or 200)
 SHAP_CHUNK     = int(dbutils.widgets.get("SHAP_CHUNK") or 20000)
+STEP2_FEATURES_CSV = dbutils.widgets.get("STEP2_FEATURES_CSV").strip()
+OUT_VERSION        = dbutils.widgets.get("OUT_VERSION").strip()
+LEARNING_RATE      = float(dbutils.widgets.get("LEARNING_RATE") or 0.05)
+MIN_CHILD_SAMPLES  = int(dbutils.widgets.get("MIN_CHILD_SAMPLES") or 100)
+assert 0 < LEARNING_RATE <= 0.3 and MIN_CHILD_SAMPLES >= 1 and (OUT_VERSION == "" or OUT_VERSION.startswith("_"))
 assert DEVICE == "cpu" and OUT_TAG.startswith("_single") and "_fv" in OUT_TAG and 0 < NON_NBRX_SHARE <= 1 and 1.0 < TWEEDIE_POWER < 2.0
 assert SHAP_CHUNK > 0 and LOAD_CHUNK > 0 and N_BOOT > 0
 
@@ -111,7 +124,7 @@ EXPECTED_SAMPLE_ROWS = {"all_hcps_24_train_months": 7_662_876}.get(SAMPLE_NAME)
 MMIT_CATEGORY, MMIT_SUB_CATEGORY = "Market access", "MMIT plan / geo access"
 TRAIN_COHORT_LIST = [c.strip().lower() for c in dbutils.widgets.get("TRAIN_COHORTS").split(",") if c.strip()]
 assert len(TRAIN_COHORT_LIST) == len(set(TRAIN_COHORT_LIST)), "TRAIN_COHORTS has repeated cohorts"
-OUT_DIR  = f"{FS_DIR}model_based{OUT_TAG}/{SEGMENT}/"
+OUT_DIR  = f"{FS_DIR}model_based{OUT_TAG}/{SEGMENT}{OUT_VERSION}/"
 assert OUT_DIR.startswith(VOL31) and "kerendia_nba_3_volume" not in OUT_DIR
 EXPERIMENT = "/Users/patricio.guledjian.ext@bayer.com/kerendia_nba_3_1_model_based_selection"
 # Logged 12-month model (03c v3c, _full_rows_c2) and its saved outputs, used for the load check
@@ -149,7 +162,8 @@ LOGICAL_CORES = usable_cores()
 THREADS_PER_CORE = threads_per_core()
 N_THREADS = max(1, LOGICAL_CORES // THREADS_PER_CORE) if THREADS_MODE == "physical" else LOGICAL_CORES
 # Same fixed parameters as 03c
-BASE_PARAMS = dict(learning_rate=0.05, num_leaves=63, max_depth=7, min_child_samples=100, bagging_fraction=0.8,
+# learning_rate / min_child_samples from the widgets (defaults 0.05 / 100 = 03c)
+BASE_PARAMS = dict(learning_rate=LEARNING_RATE, num_leaves=63, max_depth=7, min_child_samples=MIN_CHILD_SAMPLES, bagging_fraction=0.8,
                    bagging_freq=1, feature_fraction=0.5, lambda_l1=1.0, lambda_l2=1.0, max_bin=255, force_col_wise=True,
                    verbosity=-1, seed=SEED, num_threads=N_THREADS, device_type=DEVICE)
 PARAMS = dict(BASE_PARAMS, objective="tweedie", metric="tweedie", tweedie_variance_power=TWEEDIE_POWER)
@@ -179,6 +193,7 @@ def mem(step):
 
 print(f"SMOKE={SMOKE}  SAMPLE_NAME={SAMPLE_NAME}  TWEEDIE_POWER={TWEEDIE_POWER}  N_SHADOW={N_SHADOW}  N_BOOT={N_BOOT}  "
       f"MAX_ROUNDS={MAX_ROUNDS}  NON_NBRX_SHARE={NON_NBRX_SHARE}  WRITE_OUTPUT={WRITE_OUTPUT}")
+print(f"LEARNING_RATE={LEARNING_RATE}  MIN_CHILD_SAMPLES={MIN_CHILD_SAMPLES}  STEP2_FEATURES_CSV={STEP2_FEATURES_CSV or '-'}")
 print(f"machine: {LOGICAL_CORES} logical cores -> {N_THREADS} LightGBM threads, {MEM_LIMIT_GB:.0f} GB, lightgbm {lgb.__version__}")
 print("Lists :", STAT_DIR)
 print("Output:", OUT_DIR)
@@ -217,27 +232,38 @@ assert BP.FEATURE.is_unique and len(BP) > 0, "business list empty or with repeat
 BUSINESS_PROTECTED = set(BP.FEATURE)
 BP_DRUG = dict(zip(BP.FEATURE, BP.DRUG)); BP_INDICATION = dict(zip(BP.FEATURE, BP.INDICATION))
 BP_NEW = sorted(BUSINESS_PROTECTED - set(in_list.index))   # not in the statistical lists
-# MMIT market-access features: in the feature view's dictionary but not in the old sample dictionary; all protected
-MMIT_PROTECTED = set(dictionary.index[dictionary.index.isin(FV_COLUMNS)]) - set(old_dictionary.FEATURE_NAME)
-mm = dictionary.loc[sorted(MMIT_PROTECTED)]
-assert len(MMIT_PROTECTED) > 0 and (mm.CATEGORY == MMIT_CATEGORY).all() and (mm.SUB_CATEGORY == MMIT_SUB_CATEGORY).all(), \
-    "a new feature-view feature is not an MMIT market-access feature"
+# Features in the feature view's dictionary but not in the old sample dictionary
+NEW_IN_FV = set(dictionary.index[dictionary.index.isin(FV_COLUMNS)]) - set(old_dictionary.FEATURE_NAME)
+# Step 2 new features (10 Dec 2026): read from STEP2_FEATURES_CSV, all protected; none when the widget is empty
+STEP2_NEW = set(pd.read_csv(STEP2_FEATURES_CSV).FEATURE) if STEP2_FEATURES_CSV else set()
+assert STEP2_NEW <= NEW_IN_FV, f"step 2 features not new in the feature view: {sorted(STEP2_NEW - NEW_IN_FV)[:10]}"
+# MMIT market-access features: the other new features, all in the MMIT sub-category; all protected
+_nm = dictionary.loc[sorted(NEW_IN_FV - STEP2_NEW)]
+MMIT_PROTECTED = set(_nm.index[(_nm.CATEGORY == MMIT_CATEGORY) & (_nm.SUB_CATEGORY == MMIT_SUB_CATEGORY)])
+# New features that are neither MMIT nor on the step 2 list are left out (allowed only with a step 2 list)
+NEW_LEFT_OUT = sorted(NEW_IN_FV - STEP2_NEW - MMIT_PROTECTED)
+assert len(MMIT_PROTECTED) > 0 and (STEP2_FEATURES_CSV or not NEW_LEFT_OUT), \
+    f"a new feature-view feature is not an MMIT market-access feature: {NEW_LEFT_OUT[:10]}"
 assert not MMIT_PROTECTED & (STAT_CANDIDATES | BUSINESS_PROTECTED)
-in_list = in_list.reindex(sorted(STAT_CANDIDATES | BUSINESS_PROTECTED | MMIT_PROTECTED), fill_value=False)
+assert not STEP2_NEW & (STAT_CANDIDATES | BUSINESS_PROTECTED | MMIT_PROTECTED)
+in_list = in_list.reindex(sorted(STAT_CANDIDATES | BUSINESS_PROTECTED | MMIT_PROTECTED | STEP2_NEW), fill_value=False)
 CANDIDATES = sorted(in_list.index)
 assert set(CANDIDATES) <= FV_COLUMNS and set(CANDIDATES) <= set(dictionary.index), "candidate not in the feature view or its dictionary"
-assert len(CANDIDATES) == N_STAT_CANDIDATES + len(BP_NEW) + len(MMIT_PROTECTED)
-SOURCE_GROUP = {f: ("mmit" if f in MMIT_PROTECTED else "business_new" if f in BP_NEW else "statistical") for f in CANDIDATES}
+assert len(CANDIDATES) == N_STAT_CANDIDATES + len(BP_NEW) + len(MMIT_PROTECTED) + len(STEP2_NEW)
+SOURCE_GROUP = {f: ("step2_new" if f in STEP2_NEW else "mmit" if f in MMIT_PROTECTED else "business_new" if f in BP_NEW
+                    else "statistical") for f in CANDIDATES}
+print(f"step 2 new features (protected): {len(STEP2_NEW)}; new features left out: {len(NEW_LEFT_OUT)} {NEW_LEFT_OUT}")
 CAND_DF = pd.DataFrame({"FEATURE": CANDIDATES,
                         "CATEGORY": dictionary.CATEGORY.reindex(CANDIDATES).values,
                         "SUB_CATEGORY": dictionary.SUB_CATEGORY.reindex(CANDIDATES).values,
                         "SOURCE_GROUP": [SOURCE_GROUP[f] for f in CANDIDATES],
                         "IN_WRITERS_LIST": in_list.writers.values, "IN_NON_WRITERS_LIST": in_list.non_writers.values,
                         "BUSINESS_PROTECTED": [f in BUSINESS_PROTECTED for f in CANDIDATES],
-                        "MMIT_PROTECTED": [f in MMIT_PROTECTED for f in CANDIDATES]})
+                        "MMIT_PROTECTED": [f in MMIT_PROTECTED for f in CANDIDATES],
+                        "STEP2_NEW": [f in STEP2_NEW for f in CANDIDATES]})
 COUNTS_DF = (CAND_DF.assign(statistical=CAND_DF.SOURCE_GROUP.eq("statistical"), business_new=CAND_DF.SOURCE_GROUP.eq("business_new"),
-                            mmit=CAND_DF.SOURCE_GROUP.eq("mmit"), total=1)
-             .groupby(["CATEGORY", "SUB_CATEGORY"])[["statistical", "business_new", "mmit", "total", "IN_WRITERS_LIST", "IN_NON_WRITERS_LIST", "BUSINESS_PROTECTED"]]
+                            mmit=CAND_DF.SOURCE_GROUP.eq("mmit"), step2_new=CAND_DF.SOURCE_GROUP.eq("step2_new"), total=1)
+             .groupby(["CATEGORY", "SUB_CATEGORY"])[["statistical", "business_new", "mmit", "step2_new", "total", "IN_WRITERS_LIST", "IN_NON_WRITERS_LIST", "BUSINESS_PROTECTED"]]
              .sum().astype(int).reset_index())
 avail = dictionary[dictionary.index.isin(FV_COLUMNS)].groupby(["CATEGORY", "SUB_CATEGORY"]).size().rename("available_in_fv").reset_index()
 COUNTS_DF = COUNTS_DF.merge(avail, on=["CATEGORY", "SUB_CATEGORY"], how="left").sort_values(["CATEGORY", "SUB_CATEGORY"]).reset_index(drop=True)
@@ -252,7 +278,7 @@ PROTECTED_3_0 = set().union(*[set(l.FEATURE[l.PROTECTED.astype(bool)]) for l in 
 N_CANDIDATES_FULL = len(CANDIDATES)
 if SMOKE:
     # first SMOKE_FEATURES candidates plus every business feature, so the smoke run tests the new features too
-    CANDIDATES = sorted(set(CANDIDATES[:SMOKE_FEATURES]) | BUSINESS_PROTECTED | MMIT_PROTECTED)
+    CANDIDATES = sorted(set(CANDIDATES[:SMOKE_FEATURES]) | BUSINESS_PROTECTED | MMIT_PROTECTED | STEP2_NEW)
 print(f"statistical: {N_STAT_LISTED:,} listed, {len(STAT_MISSING_FROM_FV)} not in the feature view (dropped), "
       f"{N_STAT_CANDIDATES:,} used; MMIT (protected): {len(MMIT_PROTECTED)}")
 print(f"business list {BUSINESS_PROTECT_CSV}: {len(BUSINESS_PROTECTED)} features, {len(BP_NEW)} new, "
@@ -677,6 +703,7 @@ IMP = pd.DataFrame({
     "BP_DRUG": [None if s else BP_DRUG.get(f) for f, s in zip(NAMES, is_shadow)],
     "BP_INDICATION": [None if s else BP_INDICATION.get(f) for f, s in zip(NAMES, is_shadow)],
     "MMIT_PROTECTED": [(not s) and f in MMIT_PROTECTED for f, s in zip(NAMES, is_shadow)],
+    "STEP2_NEW": [(not s) and f in STEP2_NEW for f, s in zip(NAMES, is_shadow)],
     "SOURCE_GROUP": ["shadow" if s else SOURCE_GROUP[f] for f, s in zip(NAMES, is_shadow)],
 })
 IMP["RANK_ALL"] = IMP.MEAN_ABS_SHAP.rank(ascending=False, method="first").astype(int)
@@ -702,6 +729,10 @@ display(BP_TIERS)
 MMIT_TIERS = (IMP[IMP.MMIT_PROTECTED].groupby("SUB_CATEGORY").TIER.value_counts().unstack(fill_value=0)
               .reindex(columns=["Strong", "Moderate", "Weak", "Noise"], fill_value=0))
 display(MMIT_TIERS)
+STEP2_TIERS = (IMP[IMP.STEP2_NEW].groupby("SUB_CATEGORY").TIER.value_counts().unstack(fill_value=0)
+               .reindex(columns=["Strong", "Moderate", "Weak", "Noise"], fill_value=0))
+if STEP2_NEW:
+    display(STEP2_TIERS)
 display(IMP.head(30))
 
 # COMMAND ----------
@@ -730,6 +761,7 @@ assert not (IMP.IS_SHADOW & (IMP.TIER == "Strong")).any(), "a shadow is Strong"
 assert int(N_COH.sum()) == N_TEST and n_done == N_TEST
 assert int(IMP.BUSINESS_PROTECTED.sum()) == len(BUSINESS_PROTECTED), "a business feature is missing from the output"
 assert int(IMP.MMIT_PROTECTED.sum()) == len(MMIT_PROTECTED), "an MMIT feature is missing from the output"
+assert int(IMP.STEP2_NEW.sum()) == len(STEP2_NEW), "a step 2 feature is missing from the output"
 if not SMOKE:
     assert P == N_CANDIDATES_FULL and n_shadow == 500
 mem("end")
@@ -754,7 +786,10 @@ summary = {"notebook_version": "03d_fv", "smoke_test": SMOKE, "run_name": RUN_NA
            "feature_view": FV_TABLE, "fv_dictionary": FV_DICTIONARY_PATH, "sample_keys": SAMPLE_KEYS_PATH,
            "statistical_listed": N_STAT_LISTED, "statistical_missing_from_fv": len(STAT_MISSING_FROM_FV),
            "train_cohort_list": sorted(TRAIN.COHORT_ID.unique().tolist()),
-           "mmit_features": len(MMIT_PROTECTED), "tiers_mmit": IMP[IMP.MMIT_PROTECTED].TIER.value_counts().to_dict()}
+           "mmit_features": len(MMIT_PROTECTED), "tiers_mmit": IMP[IMP.MMIT_PROTECTED].TIER.value_counts().to_dict(),
+           "step2_features_csv": STEP2_FEATURES_CSV, "step2_features": len(STEP2_NEW), "new_features_left_out": NEW_LEFT_OUT,
+           "tiers_step2": IMP[IMP.STEP2_NEW].TIER.value_counts().to_dict(), "out_version": OUT_VERSION,
+           "learning_rate": LEARNING_RATE, "min_child_samples": MIN_CHILD_SAMPLES}
 if WRITE_OUTPUT:
     IMP.to_parquet(OUT_DIR + "shap_importance_test.parquet", index=False)
     IMP.to_csv(OUT_DIR + "shap_importance_test.csv", index=False)
@@ -763,6 +798,7 @@ if WRITE_OUTPUT:
     TIERS.reset_index().to_csv(OUT_DIR + "tier_counts.csv", index=False)
     BP_TIERS.reset_index().to_csv(OUT_DIR + "business_tier_counts.csv", index=False)
     MMIT_TIERS.reset_index().to_csv(OUT_DIR + "mmit_tier_counts.csv", index=False)
+    STEP2_TIERS.reset_index().to_csv(OUT_DIR + "step2_tier_counts.csv", index=False)
     # Model inputs (same files as written before the run): counts by category / sub-category, candidates, the 50 dropped
     COUNTS_DF.to_csv(OUT_DIR + "candidate_counts_by_category.csv", index=False)
     CAND_DF.to_csv(OUT_DIR + "candidate_features.csv", index=False)

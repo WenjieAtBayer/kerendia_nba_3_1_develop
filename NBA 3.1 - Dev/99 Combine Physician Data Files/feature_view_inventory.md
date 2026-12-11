@@ -33,44 +33,44 @@ All UC feature views in `ph-com-ai-us-prod-catalog-2553213839599380.kerendia_nba
 
 | Feature view | Category | Sub-category | Features | Producer notebook |
 | --- | --- | --- | ---: | --- |
-| [`fv_claims_dx`](#fv-claims-dx) | Claims | Dx claims | 113 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/03 Diagnosis Claims Files/03_claim_diagnosis_monthly_cohort` |
-| [`fv_claims_eligible_patients`](#fv-claims-eligible-patients) | Claims | Eligible patients | 217 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/06 Eligible HCP Claims Files/06_claim_eligible_hcp` |
-| [`fv_claims_lab`](#fv-claims-lab) | Claims | Lab claims | 143 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/02 Lab Claims Files/02_claim_lab_monthly_cohort` |
-| [`fv_claims_monthly`](#fv-claims-monthly) | Claims | Monthly claims | 3,150 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/04 Monthly Cohort Claims Files/04_claims_monthly_cohort` |
-| [`fv_claims_rx_nps`](#fv-claims-rx-nps) | Claims | Rx NPS claims | 163 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/05 Rx NPS Claims Files/05_claim_rx_nps_monthly_cohort` |
-| [`fv_claims_rx`](#fv-claims-rx) | Claims | Rx claims | 4,672 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/01 Rx Claims Files/01_claim_rx_monthly_cohort` |
-| [`fv_market_access_copay`](#fv-market-access-copay) | Market access | Copay | 33 | `04_Promotional_Features/FTP_and_Copay/copay_feature` |
-| [`fv_market_access_ftp`](#fv-market-access-ftp) | Market access | FTP | 29 | `04_Promotional_Features/FTP_and_Copay/ftp_feature` |
-| [`fv_market_access_mmit`](#fv-market-access-mmit) | Market access | MMIT plan / geo access | 103 | `04_MMIT_Features/Implementation/51_mmit_market_access_features` |
-| [`fv_patient_addon`](#fv-patient-addon) | Patient events | Add-on | 40 | `03_patient_features/Final Notebooks/01_Additional_Patient_Features` |
-| [`fv_patient_dx`](#fv-patient-dx) | Patient events | DX (first occurrence, frequency, recency, hospitalization) | 1,804 | `03_patient_features/Final Notebooks/DX_Patient_Features` |
-| [`fv_patient_lab`](#fv-patient-lab) | Patient events | LAB (first occurrence, frequency, recency) | 52 | `03_patient_features/Final Notebooks/LAB_Patient_Features` |
-| [`fv_patient_px`](#fv-patient-px) | Patient events | PX (first occurrence, frequency, recency, hospitalization) | 825 | `03_patient_features/Final Notebooks/PX_Patient_Features` |
-| [`fv_patient_rx`](#fv-patient-rx) | Patient events | RX (first occurrence, frequency, recency) | 1,966 | `03_patient_features/Final Notebooks/RX_Patient_Features` |
-| [`fv_promotional_non_personal_dtc`](#fv-promotional-non-personal-dtc) | Promotional - non-personal | DTC | 9 | `04_Promotional_Features/non_personal_promotional_features/DTC/34_promotional_features_DTC` |
-| [`fv_promotional_non_personal_digital_paid_media`](#fv-promotional-non-personal-digital-paid-media) | Promotional - non-personal | Digital paid media | 145 | `04_Promotional_Features/non_personal_promotional_features/Digital_Engagement/24_Features_Digital_NBA31` |
-| [`fv_promotional_non_personal_hq_email`](#fv-promotional-non-personal-hq-email) | Promotional - non-personal | HQ email | 16 | `04_Promotional_Features/non_personal_promotional_features/HQ Emails/15_promotional_features_HQ_Emails_new` |
-| [`fv_promotional_non_personal_high_intent`](#fv-promotional-non-personal-high-intent) | Promotional - non-personal | High intent signals | 30 | `04_Promotional_Features/non_personal_promotional_features/High_Intent_Signal_Features/25_Features_High_Intent_Signals_NBA31` |
-| [`fv_promotional_non_personal_oe`](#fv-promotional-non-personal-oe) | Promotional - non-personal | OE | 320 | `04_Promotional_Features/non_personal_promotional_features/OE/35_OE_Promotional_Features_NBA31` |
-| [`fv_promotional_personal_f2f`](#fv-promotional-personal-f2f) | Promotional - personal | F2F calls + account calls | 57 | `04_Promotional_Features/personal_promotional_features/F2F/f2f_feature` |
-| [`fv_promotional_personal_msl`](#fv-promotional-personal-msl) | Promotional - personal | MSL | 2 | `04_Promotional_Features/personal_promotional_features/MSL/msl_feature` |
-| [`fv_promotional_personal_message`](#fv-promotional-personal-message) | Promotional - personal | Messages | 3 | `04_Promotional_Features/personal_promotional_features/Message features/message_feature` |
-| [`fv_promotional_personal_samples`](#fv-promotional-personal-samples) | Promotional - personal | Samples | 29 | `04_Promotional_Features/personal_promotional_features/Samples/samples_feature` |
-| [`fv_promotional_personal_speaker_programs`](#fv-promotional-personal-speaker-programs) | Promotional - personal | Speaker programs | 17 | `04_Promotional_Features/personal_promotional_features/Speaker Programs/speaker_program_feature` |
-| [`fv_promotional_personal_irep_email`](#fv-promotional-personal-irep-email) | Promotional - personal | iRep emails | 20 | `04_Promotional_Features/personal_promotional_features/Irep emails/irep_email_feature` |
-| [`fv_hcp_adoption`](#fv-hcp-adoption) | Rx market | Adoption | 15 | `03_HCP_Level_Features/11_adoption_features` |
-| [`fv_lrx_competitor_share`](#fv-lrx-competitor-share) | Rx market | Competitor share | 183 | `03_HCP_Level_Features/31_Competitor_drugs_NBRx_share_nba31` |
-| [`fv_lrx_nbrx`](#fv-lrx-nbrx) | Rx market | NBRX | 1,026 | `03_HCP_Level_Features/26_Features_NBRx_nba31` |
-| [`fv_lrx_nrx`](#fv-lrx-nrx) | Rx market | NRX | 1,026 | `03_HCP_Level_Features/27_Features_NRx_nba31` |
-| [`fv_hcp_prior_writing`](#fv-hcp-prior-writing) | Rx market | Prior writing | 24 | `03_HCP_Level_Features/10_kerendia_prior_writing` |
-| [`fv_lrx_trx`](#fv-lrx-trx) | Rx market | TRX | 1,026 | `03_HCP_Level_Features/28_Features_TRx_nba31` |
-| [`fv_static_census`](#fv-static-census) | Static HCP | Census / SDoH | 36 | `07_Census_Sdoh_Features/08_census_features` |
-| [`fv_hcp_colocation`](#fv-hcp-colocation) | Static HCP | Colocation / IDN | 17 | `09_Colocation_Features/33_colocation_idn_features` |
-| [`fv_hcp_comorbidity`](#fv-hcp-comorbidity) | Static HCP | Comorbidity | 14 | `03_HCP_Level_Features/09_claim_comorbidity` |
-| [`fv_hcp_market_events`](#fv-hcp-market-events) | Static HCP | Market events | 3 | `03_HCP_Level_Features/36_market_event_features` |
-| [`fv_static_physician`](#fv-static-physician) | Static HCP | Physician attributes | 22 | `06_Physician_Static_Features/07_physician_attributes_features` |
-| [`fv_veeva_t1_t2`](#fv-veeva-t1-t2) | Veeva Link | Activity and profile (T1 / T2) | 63 | `Veeva Link To People Analysis/Implementation/20_phase1_t1_t2_features` |
-| [`fv_veeva_t3`](#fv-veeva-t3) | Veeva Link | Vendor scores (T3, asof) + IDN / practice expert peers (asof) | 21 | `Veeva Link To People Analysis/Implementation/30_phase2_t3_features_and_tests` |
+| [`fv_claims_dx`](#fv_claims_dx) | Claims | Dx claims | 113 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/03 Diagnosis Claims Files/03_claim_diagnosis_monthly_cohort` |
+| [`fv_claims_eligible_patients`](#fv_claims_eligible_patients) | Claims | Eligible patients | 217 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/06 Eligible HCP Claims Files/06_claim_eligible_hcp` |
+| [`fv_claims_lab`](#fv_claims_lab) | Claims | Lab claims | 143 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/02 Lab Claims Files/02_claim_lab_monthly_cohort` |
+| [`fv_claims_monthly`](#fv_claims_monthly) | Claims | Monthly claims | 3,150 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/04 Monthly Cohort Claims Files/04_claims_monthly_cohort` |
+| [`fv_claims_rx_nps`](#fv_claims_rx_nps) | Claims | Rx NPS claims | 163 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/05 Rx NPS Claims Files/05_claim_rx_nps_monthly_cohort` |
+| [`fv_claims_rx`](#fv_claims_rx) | Claims | Rx claims | 4,672 | `03_Feature_Engineering/03_HCP_level_features/hcp_level_features/01 Rx Claims Files/01_claim_rx_monthly_cohort` |
+| [`fv_market_access_copay`](#fv_market_access_copay) | Market access | Copay | 33 | `04_Promotional_Features/FTP_and_Copay/copay_feature` |
+| [`fv_market_access_ftp`](#fv_market_access_ftp) | Market access | FTP | 29 | `04_Promotional_Features/FTP_and_Copay/ftp_feature` |
+| [`fv_market_access_mmit`](#fv_market_access_mmit) | Market access | MMIT plan / geo access | 103 | `04_MMIT_Features/Implementation/51_mmit_market_access_features` |
+| [`fv_patient_addon`](#fv_patient_addon) | Patient events | Add-on | 40 | `03_patient_features/Final Notebooks/01_Additional_Patient_Features` |
+| [`fv_patient_dx`](#fv_patient_dx) | Patient events | DX (first occurrence, frequency, recency, hospitalization) | 1,804 | `03_patient_features/Final Notebooks/DX_Patient_Features` |
+| [`fv_patient_lab`](#fv_patient_lab) | Patient events | LAB (first occurrence, frequency, recency) | 52 | `03_patient_features/Final Notebooks/LAB_Patient_Features` |
+| [`fv_patient_px`](#fv_patient_px) | Patient events | PX (first occurrence, frequency, recency, hospitalization) | 825 | `03_patient_features/Final Notebooks/PX_Patient_Features` |
+| [`fv_patient_rx`](#fv_patient_rx) | Patient events | RX (first occurrence, frequency, recency) | 1,966 | `03_patient_features/Final Notebooks/RX_Patient_Features` |
+| [`fv_promotional_non_personal_dtc`](#fv_promotional_non_personal_dtc) | Promotional - non-personal | DTC | 9 | `04_Promotional_Features/non_personal_promotional_features/DTC/34_promotional_features_DTC` |
+| [`fv_promotional_non_personal_digital_paid_media`](#fv_promotional_non_personal_digital_paid_media) | Promotional - non-personal | Digital paid media | 145 | `04_Promotional_Features/non_personal_promotional_features/Digital_Engagement/24_Features_Digital_NBA31` |
+| [`fv_promotional_non_personal_hq_email`](#fv_promotional_non_personal_hq_email) | Promotional - non-personal | HQ email | 16 | `04_Promotional_Features/non_personal_promotional_features/HQ Emails/15_promotional_features_HQ_Emails_new` |
+| [`fv_promotional_non_personal_high_intent`](#fv_promotional_non_personal_high_intent) | Promotional - non-personal | High intent signals | 30 | `04_Promotional_Features/non_personal_promotional_features/High_Intent_Signal_Features/25_Features_High_Intent_Signals_NBA31` |
+| [`fv_promotional_non_personal_oe`](#fv_promotional_non_personal_oe) | Promotional - non-personal | OE | 320 | `04_Promotional_Features/non_personal_promotional_features/OE/35_OE_Promotional_Features_NBA31` |
+| [`fv_promotional_personal_f2f`](#fv_promotional_personal_f2f) | Promotional - personal | F2F calls + account calls | 57 | `04_Promotional_Features/personal_promotional_features/F2F/f2f_feature` |
+| [`fv_promotional_personal_msl`](#fv_promotional_personal_msl) | Promotional - personal | MSL | 2 | `04_Promotional_Features/personal_promotional_features/MSL/msl_feature` |
+| [`fv_promotional_personal_message`](#fv_promotional_personal_message) | Promotional - personal | Messages | 3 | `04_Promotional_Features/personal_promotional_features/Message features/message_feature` |
+| [`fv_promotional_personal_samples`](#fv_promotional_personal_samples) | Promotional - personal | Samples | 29 | `04_Promotional_Features/personal_promotional_features/Samples/samples_feature` |
+| [`fv_promotional_personal_speaker_programs`](#fv_promotional_personal_speaker_programs) | Promotional - personal | Speaker programs | 17 | `04_Promotional_Features/personal_promotional_features/Speaker Programs/speaker_program_feature` |
+| [`fv_promotional_personal_irep_email`](#fv_promotional_personal_irep_email) | Promotional - personal | iRep emails | 20 | `04_Promotional_Features/personal_promotional_features/Irep emails/irep_email_feature` |
+| [`fv_hcp_adoption`](#fv_hcp_adoption) | Rx market | Adoption | 15 | `03_HCP_Level_Features/11_adoption_features` |
+| [`fv_lrx_competitor_share`](#fv_lrx_competitor_share) | Rx market | Competitor share | 183 | `03_HCP_Level_Features/31_Competitor_drugs_NBRx_share_nba31` |
+| [`fv_lrx_nbrx`](#fv_lrx_nbrx) | Rx market | NBRX | 1,026 | `03_HCP_Level_Features/26_Features_NBRx_nba31` |
+| [`fv_lrx_nrx`](#fv_lrx_nrx) | Rx market | NRX | 1,026 | `03_HCP_Level_Features/27_Features_NRx_nba31` |
+| [`fv_hcp_prior_writing`](#fv_hcp_prior_writing) | Rx market | Prior writing | 24 | `03_HCP_Level_Features/10_kerendia_prior_writing` |
+| [`fv_lrx_trx`](#fv_lrx_trx) | Rx market | TRX | 1,026 | `03_HCP_Level_Features/28_Features_TRx_nba31` |
+| [`fv_static_census`](#fv_static_census) | Static HCP | Census / SDoH | 36 | `07_Census_Sdoh_Features/08_census_features` |
+| [`fv_hcp_colocation`](#fv_hcp_colocation) | Static HCP | Colocation / IDN | 17 | `09_Colocation_Features/33_colocation_idn_features` |
+| [`fv_hcp_comorbidity`](#fv_hcp_comorbidity) | Static HCP | Comorbidity | 14 | `03_HCP_Level_Features/09_claim_comorbidity` |
+| [`fv_hcp_market_events`](#fv_hcp_market_events) | Static HCP | Market events | 3 | `03_HCP_Level_Features/36_market_event_features` |
+| [`fv_static_physician`](#fv_static_physician) | Static HCP | Physician attributes | 22 | `06_Physician_Static_Features/07_physician_attributes_features` |
+| [`fv_veeva_t1_t2`](#fv_veeva_t1_t2) | Veeva Link | Activity and profile (T1 / T2) | 63 | `Veeva Link To People Analysis/Implementation/20_phase1_t1_t2_features` |
+| [`fv_veeva_t3`](#fv_veeva_t3) | Veeva Link | Vendor scores (T3, asof) + IDN / practice expert peers (asof) | 21 | `Veeva Link To People Analysis/Implementation/30_phase2_t3_features_and_tests` |
 
 ## Notes
 

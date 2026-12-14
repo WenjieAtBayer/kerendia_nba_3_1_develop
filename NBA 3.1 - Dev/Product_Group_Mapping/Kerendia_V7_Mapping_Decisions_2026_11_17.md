@@ -9,6 +9,8 @@ This document explains two new mapping files built for the switch from `kerendia
 
 Status: applied in notebooks 26/27/28 on 2026-11-17 (output folder `hcp_features_v7_cohort_aligned/`).
 
+> **Update 2026-12-12:** V7 `SWITCH_FROM` / `ADD_ON_TO` are now ranked per claim instead of per patient-day (V7 history rebuilt Dec 11-12 2026). The value names are unchanged, so the alignment mapping below still applies, but the switch / add-on volumes in this document and the `hcp_features_v7_cohort_aligned/` tables were built with the old ranking. Rerun 26/27/28 to refresh them; the volume figures below (e.g. ENTRESTO +862% / -42%) have not been recomputed.
+
 ## Inputs
 
 * `Kerendia_Market_Basket_Product_Group_Mapping_V7.csv`: product-level mapping with `PRODUCT_NAME`, `PRODUCT_GROUP_V6`, `V7_PRODUCT_CLASS`, `V7_PRODUCT_GROUP`, `ADDED_IN_V7` and `TRX_OCT2024_SEP2026` (TRx volume used for tie-breaks).

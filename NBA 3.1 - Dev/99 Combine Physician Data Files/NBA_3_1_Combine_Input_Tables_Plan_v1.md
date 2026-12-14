@@ -95,7 +95,7 @@ Key `PROVIDER_ID` + `HCP_COHORT_ID`, column `cohort_id`, 8,252,356 rows = keys.
 | 26 | `kerendia_prior_writing` | `10_kerendia_prior_writing` | `HCP_FEATURES_OUT_31` (`hcp_features_config.py`: `{DEV_PIPELINE}/notebook_output/hcp_features`; output found in `DEV/hcp_features/`) | 29 | 2026-11-19 |
 | 27 | `adoption_features` | `11_adoption_features` | `DEV/hcp_features/` | 20 | 2026-11-18 |
 
-The v1 code settles which NBRx version is final: `hcp_features_v7_cohort_aligned` ("V7 + aligned SWITCH_FROM/ADD_ON_TO + V7 pruning"). `hcp_features_v7_cohort/` and the old monthly `hcp_features/{nbrx,nrx,trx,competitor_share}_features` (no cohort) are not used. The `05_NBRx_NRx_TRx/26-28` notebooks are not used (3.0 code in the `_pg` copy; the v1 copies were not re-read).
+The v1 code settles which NBRx version is final: `hcp_features_v7_cohort_aligned` ("V7 + aligned SWITCH_FROM/ADD_ON_TO + V7 pruning"). Note (2026-12-12): these tables were built before V7 switched to per-claim Switch / Add-on ranking (history rebuilt Dec 11-12 2026); rerun 26/27/28 before combining so the switch and add-on features use the current V7. `hcp_features_v7_cohort/` and the old monthly `hcp_features/{nbrx,nrx,trx,competitor_share}_features` (no cohort) are not used. The `05_NBRx_NRx_TRx/26-28` notebooks are not used (3.0 code in the `_pg` copy; the v1 copies were not re-read).
 
 ### 3.4 Static HCP (6) – Delta, `DEV/hcp_features/`
 

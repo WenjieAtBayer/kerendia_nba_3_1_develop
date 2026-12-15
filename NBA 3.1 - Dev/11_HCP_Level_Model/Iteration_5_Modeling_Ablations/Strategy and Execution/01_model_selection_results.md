@@ -1,6 +1,6 @@
 # NBA 3.1 - Iteration 5: model selection results
 
-_Status 14 Dec 2026: Round A and Round B complete. Recommendation: tuned LightGBM (Round B) as the initial model; hurdle is the runner-up._
+_Status 15 Dec 2026: Rounds A, B and C complete. Recommendation: tuned LightGBM (Round B) as the initial model; hurdle is the runner-up. Round C (200 tries, wider search) did not beat Round B beyond the noise (section 4)._
 
 ## Where to find things
 
@@ -8,11 +8,11 @@ _Status 14 Dec 2026: Round A and Round B complete. Recommendation: tuned LightGB
 | --- | --- |
 | Method (the plan we follow) | `Iteration_5_Modeling_Ablations/Modeling_Plan.md` and `Strategy and Execution/model_selection_methodology.html` |
 | Notebooks | `Iteration_5_Modeling_Ablations/`: `00_shared_utils` (shared settings and scoring), `01_data_prep`, `02_lgb_tweedie`, `03_xgb_tweedie`, `04_catboost_tweedie`, `05_avg_lgb_xgb`, `06_hurdle_lgb`, `07_scorecard` |
-| Job | "Kerendia NBA 3.1 - HCP model iteration 5 (five-approach comparison)", job id 384766230747849, setting `ROUND` = A or B |
-| Runs | Round A: run 197762970360809. Round B: run 1033799767001789 (LightGBM, XGBoost) and run 803157153203352 (hurdle, average, scorecard) |
+| Job | "Kerendia NBA 3.1 - HCP model iteration 5 (five-approach comparison)", job id 384766230747849, setting `ROUND` = A, B or C |
+| Runs | Round A: run 197762970360809. Round B: run 1033799767001789 (LightGBM, XGBoost) and run 803157153203352 (hurdle, average, scorecard). Round C: run 838133586752365 (LightGBM, hurdle, scorecard) |
 | Results root (OUT) | `/Volumes/ph-com-ai-us-prod-catalog-2553213839599380/kerendia_nba_3/kerendia_nba_3_1_volume/hcp_level_model/dev_pipeline/notebook_output/combined_2026_12_11_new38_prod/modelling/iteration_5_2238/` |
-| Per model | `OUT/<model>/round_<A or B>/` with `metrics/`, `predictions/`, `shap/`, `tuning/`, `model_files/` |
-| Scorecard | `OUT/scorecard/round_<A or B>/metrics/scorecard_round_<A or B>.csv`, `decision_rules_round_<A or B>.csv`, `top5_overlap_with_baseline_round_<A or B>.csv`, `time_round_<A or B>.csv` |
+| Per model | `OUT/<model>/round_<A, B or C>/` with `metrics/`, `predictions/`, `shap/`, `tuning/`, `model_files/` |
+| Scorecard | `OUT/scorecard/round_<A, B or C>/metrics/scorecard_round_<A, B or C>.csv`, `decision_rules_round_<...>.csv`, `top5_overlap_with_baseline_round_<...>.csv`, `time_round_<...>.csv` (Round C compares hurdle with Round C LightGBM; Round C vs Round B is in section 4.2) |
 | MLflow | experiment `kerendia_nba_3_1_hcp_model_iteration_5` in the notebooks folder, one run per model and round |
 
 ## 1. What we compared and how
@@ -232,11 +232,73 @@ This follows the plan's section 5 (tune on a sample of doctors, keep all of a do
 
 Model files: `OUT/lgb_tweedie/round_B/model_files/` (MLflow run 3f2934e4eefc4170b4844db39e97d010).
 
-## 4. Open points
+## 4. Round C: 200 tries and a wider search
+
+### 4.1 What we ran and why
+
+To check whether more tuning would find a better model, we gave the two strongest approaches a much bigger search, with the same tuning sample, months, scoring and rules as Round B:
+
+* **LightGBM:** 200 tries (Round B: 40) over a wider range of settings: tree size and depth, the minimum number of doctor-months per leaf, how many features each tree and each split may use, row sampling, penalties against overfitting, smoothing, "extra trees", and the Tweedie power.
+* **Hurdle:** 100 tries per step (Round B: 20 per step) over the same wider ranges.
+
+Run 838133586752365, 15 Dec 2026 14:31-19:34 (Buenos Aires). MLflow runs: LightGBM 9f4c2ce1086848f6a8e287d9fc9c9d17, hurdle 2635e37065eb46c295a01eeb74331f6e.
+
+**LightGBM.** 200 tries in 235 minutes, 293 minutes in total. The leaf size scaled to the full data was kept: at least 4,460 doctor-months per leaf instead of 892 as tuned (error on c23-c24 0.11186 vs 0.11217). Final model 1,438 trees with 23 leaves each. Source: `OUT/lgb_tweedie/round_C/metrics/run_summary.json`, `tuning/leaf_size_check.csv`, `tuning/optuna_trials.csv`, `model_files/params.json`.
+
+**Hurdle.** 100 tries per step in 172 minutes, 258 minutes in total. For both steps the leaf size as tuned was kept: step 1 at least 2,415 doctor-months per leaf (scaled: 12,075), step 2 at least 73 (scaled: 364). Final model 1,097 trees with 65 leaves (step 1) and 466 trees with 115 leaves (step 2). Source: `OUT/hurdle_lgb/round_C/metrics/run_summary.json`, `tuning/leaf_size_check_stage1.csv`, `tuning/leaf_size_check_stage2.csv`, `model_files/params.json`.
+
+### 4.2 Round C vs Round B
+
+Source: `OUT/scorecard/round_B/metrics/scorecard_long_round_B.csv` and `OUT/scorecard/round_C/metrics/scorecard_long_round_C.csv`.
+
+**New prescribers found in the top 20,000 non-writers:**
+
+| Model | c25 | c26 | c27 | c28 |
+| --- | --- | --- | --- | --- |
+| LightGBM Round B | 950 | 999 | 992 | 988 |
+| LightGBM Round C | 949 | 989 | 1,006 | 984 |
+| Hurdle Round B | 966 | 995 | 984 | 982 |
+| Hurdle Round C | 959 | 1,011 | 1,016 | 983 |
+
+**New prescribers found in the top 5,000 non-writers:**
+
+| Model | c25 | c26 | c27 | c28 |
+| --- | --- | --- | --- | --- |
+| LightGBM Round B | 459 | 506 | 489 | 462 |
+| LightGBM Round C | 468 | 506 | 495 | 472 |
+| Hurdle Round B | 470 | 508 | 475 | 461 |
+| Hurdle Round C | 469 | 509 | 490 | 475 |
+
+**New prescriptions found among the top 5,000 existing writers:**
+
+| Model | c25 | c26 | c27 | c28 |
+| --- | --- | --- | --- | --- |
+| LightGBM Round B | 4,979 | 4,873 | 5,151 | 5,723 |
+| LightGBM Round C | 5,002 | 4,883 | 5,131 | 5,767 |
+| Hurdle Round B | 4,972 | 4,815 | 5,095 | 5,717 |
+| Hurdle Round C | 5,000 | 4,814 | 5,075 | 5,770 |
+
+**Forecast totals vs actual for non-writers** (1.00 = exact): LightGBM Round B 0.90 / 0.83 / 0.83 / 0.90, Round C 0.91 / 0.84 / 0.81 / 0.89; hurdle Round B 0.96 / 0.90 / 0.90 / 0.99, Round C 0.96 / 0.89 / 0.87 / 0.96 (c25 / c26 / c27 / c28).
+
+**Across all 128 top-K comparisons** (2 models x 4 months x 16 measures), the largest Round C vs Round B difference is 0.6 of the noise band (2 x the square root of the Round B count); **none is beyond the noise**. In the test months c27-c28, Round C is ahead among non-writers in 14 of 16 comparisons for LightGBM (-0.5% to +2.7%) and 15 of 16 for hurdle (-0.8% to +5.0%); among existing writers LightGBM is ahead in 6, equal in 1 and behind in 9, hurdle ahead in 12, equal in 1 and behind in 3.
+
+**Round C scorecard (hurdle vs Round C LightGBM): LightGBM stays** in both windows (rule 1: not beyond the noise in both months). Hurdle's top-5% non-writer list is 86% the same as LightGBM's. Source: `OUT/scorecard/round_C/metrics/decision_rules_round_C.csv`, `top5_overlap_with_baseline_round_C.csv`.
+
+### 4.3 What Round C shows
+
+* **Round B was already well tuned.** Five times more tries give small gains, mostly among non-writers, that are well within what chance alone can produce.
+* **It costs about 2.5-3 times the build time:** LightGBM 293 minutes (Round B: 103), hurdle 258 (Round B: 115). Source: `OUT/scorecard/round_C/metrics/time_round_C.csv`.
+* **Months since Kerendia launch moved into the top 50 for Round C LightGBM** (rank 43; Round B: 459). The test months (58-61) are beyond the training range and are scored like month 57, so a model leaning more on this feature is a risk for future months (see section 5). It stays outside the top 50 for hurdle (rank 78 in step 1). Source: `OUT/scorecard/round_C/metrics/calendar_feature_check_round_C.csv`.
+
+### 4.4 Recommendation
+
+**Keep tuned LightGBM Round B** (`OUT/lgb_tweedie/round_B/model_files/`, MLflow run 3f2934e4eefc4170b4844db39e97d010) as the initial model. Round C is not better beyond the noise, takes about 3 times longer to build, and leans more on months since launch. The F2F call plan already uses Round B (`12_F2F_Optimization/F2F_results_lgb_tweedie_round_B_c27_c28.md`).
+
+## 5. Open points
 
 | Point | Background | Options | Effect |
 | --- | --- | --- | --- |
 | CatBoost setup | Far behind in Round A, with forecast totals off in opposite directions for writers and non-writers. It ran on GPU without per-tree feature sampling. | (a) Leave it out of this iteration. (b) Re-run Round A on CPU with feature sampling to see whether the gap is the setup or the library. | (a) No change to the decision. (b) Run time on CPU not estimated yet; only matters if the team wants CatBoost as an option. |
 | Hurdle as runner-up | Best forecast totals for non-writers in both rounds; more new prescribers than LightGBM in some months, fewer in others, never beyond the noise in both months. | (a) Keep LightGBM. (b) Use hurdle only if accurate totals for non-writers matter for the business (for example volume planning). | (a) No change. (b) Slower to build (about 2 hours with tuning) and two explanations per doctor instead of one. |
 | Hurdle step 2 leaf size | The leaf-size check kept 1,181 doctor-months per leaf for step 2, above the plan's tuning range (20-500), because the scaled value did better on c23-c24. | Accept (the check is the same rule used for every model), or test a value inside the range. | Small; hurdle is not the recommended model. |
-| Months since launch | Test months 58-61 are beyond the training range and are scored like month 57. Low importance: rank 115 for LightGBM in Round A, 459 for tuned LightGBM; highest is tuned XGBoost at rank 51. Not in the top 50 of any model in either round. | Keep and monitor in the next model refresh; drop if it moves into the top 50. | No effect today. |
+| Months since launch | Test months 58-61 are beyond the training range and are scored like month 57. Low importance: rank 115 for LightGBM in Round A, 459 for tuned LightGBM; highest is tuned XGBoost at rank 51. Not in the top 50 of any model in Rounds A and B; rank 43 for Round C LightGBM (section 4.3). | Keep and monitor in the next model refresh; drop if it moves into the top 50 of the chosen model. | No effect today: the chosen model (Round B) ranks it 459. |

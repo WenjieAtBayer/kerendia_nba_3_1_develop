@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Model selection methodology: Kerendia NBA 3.1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+:root{
+  color-scheme: light;
+  --bg:#EDF1F2; --surface:#FFFFFF; --surface-2:#F4F7F8; --ink:#13242C; --ink-2:#465A63; --ink-3:#6E828A;
+  --line:#D3DCDF; --line-2:#E5EBED;
+  --w:#0B5C6E; --w-soft:#D6E9ED; --nw:#AD6A17; --nw-soft:#F3E2CA;
+  --accent:#0B5C6E; --accent-ink:#FFFFFF; --flash:#FFF3C4;
+  --t0:#0B5C6E; --t1:#5B98A6; --t2:#A6C6CE; --t3:#BCC6CA; --rest:#E3E8EA;
+  --c0:#2F6F9F; --c1:#4F9A8C; --c2:#8C5A9E; --c3:#9E4F3D; --c4:#6F7F3A; --c5:#C46A86; --c6:#5A6CB8; --c7:#7D8B92; --c8:#A07D4B; --o1:#E3B571;
+  --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --cond:"IBM Plex Sans Condensed", "Arial Narrow", "IBM Plex Sans", system-ui, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#0D171C; --surface:#15232A; --surface-2:#1B2C34; --ink:#E2EBED; --ink-2:#A7B8BE; --ink-3:#8296A0;
+    --line:#2C3F47; --line-2:#22343C;
+    --w:#5DB6C9; --w-soft:#1C3D46; --nw:#E3A457; --nw-soft:#40311D;
+    --accent:#5DB6C9; --accent-ink:#0D171C; --flash:#3B3519;
+    --t0:#5DB6C9; --t1:#3E8595; --t2:#2B5862; --t3:#3D4D54; --rest:#22343C;
+    --c0:#6FA3CF; --c1:#73BFAF; --c2:#B48BC6; --c3:#D07E6A; --c4:#A3B266; --c5:#E094AC; --c6:#8E9DE0; --c7:#9AA7AD; --c8:#CBA978; --o1:#9C7136;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#0D171C; --surface:#15232A; --surface-2:#1B2C34; --ink:#E2EBED; --ink-2:#A7B8BE; --ink-3:#8296A0;
+  --line:#2C3F47; --line-2:#22343C;
+  --w:#5DB6C9; --w-soft:#1C3D46; --nw:#E3A457; --nw-soft:#40311D;
+  --accent:#5DB6C9; --accent-ink:#0D171C; --flash:#3B3519;
+  --t0:#5DB6C9; --t1:#3E8595; --t2:#2B5862; --t3:#3D4D54; --rest:#22343C;
+  --c0:#6FA3CF; --c1:#73BFAF; --c2:#B48BC6; --c3:#D07E6A; --c4:#A3B266; --c5:#E094AC; --c6:#8E9DE0; --c7:#9AA7AD; --c8:#CBA978; --o1:#9C7136;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0; background:var(--bg); color:var(--ink); font:400 15px/1.5 var(--sans); font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0; font-weight:600}
+button,input,select{font:inherit; color:inherit}
+code,.mono{font-family:var(--mono); font-size:.92em}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:3px}
+.wrap{max-width:1360px; margin:0 auto; padding:0 28px}
+
+/* Header */
+.masthead{background:var(--surface); border-bottom:1px solid var(--line-2); padding-top:env(safe-area-inset-top,0px)}
+.masthead .wrap{padding-top:22px; padding-bottom:4px}
+.masthead h1{font-size:24px; letter-spacing:-.012em}
+.masthead p{margin:3px 0 0; color:var(--ink-2); font-size:14.5px}
+.tabbar{position:sticky; top:0; z-index:20; background:var(--surface); border-bottom:1px solid var(--line)}
+.tabrow{display:flex; align-items:center; gap:16px}
+.tabs{display:flex; gap:30px; overflow-x:auto; scrollbar-width:none; flex:1; min-width:0}
+.fsbtn{appearance:none; flex:none; display:inline-flex; align-items:center; gap:7px; border:1px solid var(--line); background:var(--surface); color:var(--ink-2); border-radius:6px; padding:6px 11px; font-size:13.5px; font-weight:500; cursor:pointer}
+.fsbtn:hover{color:var(--ink); border-color:var(--ink-3)}
+.fsbtn[aria-pressed="true"]{color:var(--accent); border-color:var(--accent)}
+body.present .masthead .wrap{padding-top:9px; padding-bottom:2px}
+body.present .masthead h1{font-size:16px}
+body.present .masthead p{display:none}
+body.present .wrap{max-width:1880px}
+body.present main.wrap{padding-top:20px}
+.tab{appearance:none; background:none; border:0; padding:12px 0 11px; font-weight:500; color:var(--ink-2); border-bottom:3px solid transparent; cursor:pointer; white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent)}
+main.wrap{padding-top:26px; padding-bottom:40px}
+.view[hidden]{display:none}
+
+/* Generic */
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:20px 22px}
+.panel + .panel, .grid2 + .panel, .panel + .grid2{margin-top:18px}
+.grid2 > .panel{margin-top:0}
+.panel h2{font-size:16px; margin-bottom:4px}
+.note{color:var(--ink-3); font-size:13px; margin:0}
+.panel .note{margin-bottom:14px}
+.flush{padding:0; overflow:hidden}
+.grid2{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:18px; margin-top:18px}
+.btn{appearance:none; border:1px solid var(--line); background:var(--surface); border-radius:6px; padding:7px 12px; font-size:14px; font-weight:500; cursor:pointer; white-space:nowrap}
+.btn:hover{border-color:var(--ink-3)}
+.btn:disabled{opacity:.45; cursor:default}
+.btn.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+.linkbtn{appearance:none; background:none; border:0; padding:0; color:var(--accent); font-weight:500; cursor:pointer; text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px}
+.dot{display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--dc); margin-right:7px; flex:none; vertical-align:baseline}
+[data-tip]{text-decoration:underline dotted; text-decoration-color:var(--ink-3); text-underline-offset:3px; cursor:help}
+#tip{position:fixed; z-index:100; max-width:280px; background:var(--ink); color:var(--surface); font:400 12.5px/1.45 var(--sans); padding:8px 10px; border-radius:5px; pointer-events:none; opacity:0; transition:opacity .12s}
+#tip.on{opacity:1}
+.field{display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--ink-2); font-weight:500; min-width:0}
+.field select,.field input{background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:7px 10px; font-size:14px; font-weight:400; color:var(--ink); min-width:0; max-width:100%}
+.field input{min-width:220px}
+.tier{display:inline-block; font:500 12px/1 var(--cond); padding:4px 7px; border-radius:3px; white-space:nowrap}
+.tier.t0{background:var(--t0); color:var(--accent-ink)}
+.tier.t1{background:var(--w-soft); color:var(--ink)}
+.tier.t2{border:1px solid var(--t1); color:var(--ink-2); padding:3px 6px}
+.tier.t3{background:var(--line-2); color:var(--ink-2)}
+
+/* Overview */
+.lede{font-size:18px; line-height:1.55; max-width:78ch; margin:0 0 20px; color:var(--ink)}
+.lede strong{font-weight:600}
+.mini{width:100%; border-collapse:collapse; font-size:13.5px}
+.mini th,.mini td{padding:6px 8px; border-bottom:1px solid var(--line-2); text-align:right}
+.mini th{font:500 12.5px var(--cond); color:var(--ink-3)}
+.mini th:first-child,.mini td:first-child{text-align:left; padding-left:0}
+.sw{display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:7px; vertical-align:-1px}
+/* Pivot */
+.toolbar{display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 18px; margin-bottom:14px}
+.toolbar .spacer{flex:1}
+.seg{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.seg .lbl{font-size:13px; color:var(--ink-2); font-weight:500; margin-right:4px}
+.chip{appearance:none; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:5px 12px; font-size:13.5px; cursor:pointer; display:inline-flex; gap:7px; align-items:center; max-width:100%}
+.chip span{color:var(--ink-3); font-size:12.5px}
+.chip:hover{border-color:var(--ink-3)}
+.chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.chip[aria-pressed="true"] span{color:inherit; opacity:.8}
+.tablewrap{overflow:auto}
+.pointers{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; font-size:14px; max-width:80ch}
+.pointers li{position:relative; padding-left:16px; overflow-wrap:anywhere}
+.pointers li::before{content:""; position:absolute; left:0; top:.58em; width:6px; height:6px; border-radius:50%; background:var(--accent)}
+.pk{font-weight:600; color:var(--ink-2); margin-right:4px}
+.legend{display:flex; flex-wrap:wrap; gap:4px 18px; font-size:13px; color:var(--ink-2); margin:0 0 10px}
+/* Methodology */
+.mt{display:grid; grid-template-columns:206px minmax(0,1fr); gap:40px; align-items:start}
+.mrail{position:sticky; top:74px}
+.mrail ol{list-style:none; margin:0; padding:0; border-left:2px solid var(--line-2)}
+.mrail button{appearance:none; background:none; border:0; border-left:2px solid transparent; margin-left:-2px; text-align:left; width:100%; padding:7px 12px; font-size:14px; color:var(--ink-2); cursor:pointer; display:flex; gap:10px; line-height:1.35}
+.mrail button .n{font:600 12.5px var(--cond); color:var(--ink-3); min-width:18px; padding-top:1px}
+.mrail button:hover{color:var(--ink)}
+.mrail button[aria-current="true"]{border-left-color:var(--accent); color:var(--ink); font-weight:500}
+.mrail button[aria-current="true"] .n{color:var(--accent)}
+.mbody{min-width:0}
+.mchap{scroll-margin-top:66px; padding-bottom:46px; margin-bottom:46px; border-bottom:1px solid var(--line)}
+.mchap:last-child{border-bottom:0; margin-bottom:0}
+.mh{display:flex; align-items:baseline; gap:14px}
+.mh .no{font:600 17px var(--cond); color:var(--accent)}
+.mh h2{font-size:25px; letter-spacing:-.014em; line-height:1.25}
+.mlede{font-size:17px; line-height:1.6; color:var(--ink-2); max-width:72ch; margin:10px 0 24px}
+.mlede strong,.mtext strong,.callout strong{color:var(--ink); font-weight:600}
+.mtext{font-size:15px; color:var(--ink-2); max-width:78ch; margin:0 0 14px}
+.msub{font-size:16.5px; font-weight:600; margin:30px 0 8px}
+.illus{display:inline-block; font:500 11.5px var(--cond); color:var(--ink-3); border:1px dashed var(--ink-3); border-radius:3px; padding:1px 6px; margin-left:10px; vertical-align:1px; font-weight:500}
+.mpanel{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:16px 20px}
+.mph{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; font-size:14.5px}
+.mpanel .note{margin:8px 0 0}
+.mgrid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.mgrid3{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px}
+.mgrid4{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px}
+.mcard{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:15px 17px}
+.mcard h3{font-size:15px; line-height:1.35; margin-bottom:5px}
+.mcard p{margin:0; font-size:14px; color:var(--ink-2)}
+.mcard p + p{margin-top:6px}
+.mcard .ic{display:block; color:var(--accent); margin-bottom:8px; height:26px}
+.mcard.protect{border-color:var(--accent); background:var(--w-soft)}
+.mcard.win{border-color:var(--accent); box-shadow:inset 0 3px 0 var(--accent)}
+.badge{display:inline-block; font:500 12px/1 var(--cond); background:var(--accent); color:var(--accent-ink); padding:4px 8px; border-radius:3px; margin-left:8px; vertical-align:2px}
+.callout{border-left:4px solid var(--accent); background:var(--surface); padding:14px 18px; border-radius:0 8px 8px 0; font-size:15.5px; max-width:84ch; margin:18px 0 0}
+/* funnel */
+.funnel{position:relative; margin-top:4px}
+.flabels{position:relative; height:24px}
+.flabels span{position:absolute; top:0; transform:translateX(-50%); font:500 13px var(--cond); color:var(--ink-2); white-space:nowrap}
+.funnel-svg{display:block; width:100%; height:190px}
+.fstages{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; margin-top:14px; text-align:center}
+.fst .num{font-size:30px; font-weight:600; letter-spacing:-.015em; line-height:1.15}
+.fst .nm{font-weight:600; font-size:15px; margin-top:3px}
+.fst p{font-size:13.5px; color:var(--ink-2); margin:4px auto 8px; max-width:30ch}
+.fst .linkbtn{font-size:13.5px}
+.fst .tiers{display:flex; flex-direction:column; align-items:center; gap:1px; font-size:14px; min-height:36px}
+.fst .tiers b{font-weight:600}
+.shield-i svg{width:22px; height:15px; vertical-align:-3px; color:var(--accent); margin-right:2px}
+.fconn{display:none}
+/* stages */
+.stages{display:grid; grid-template-columns:minmax(0,1.45fr) 46px minmax(0,1fr); align-items:stretch}
+.stage{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:18px 20px}
+.stage .sh{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; margin-bottom:6px}
+.stage .sh h3{font-size:17px}
+.stage .res{font:500 13.5px var(--cond); color:var(--accent)}
+.stage .sp{margin:0 0 12px; color:var(--ink-2); font-size:14px}
+.stage-arrow{display:flex; align-items:center; justify-content:center; color:var(--ink-3)}
+.steps{list-style:none; margin:10px 0 0; padding:0; counter-reset:st; display:flex; flex-direction:column; gap:14px}
+.steps li{counter-increment:st; position:relative; padding-left:40px; font-size:14px; color:var(--ink-2)}
+.steps li b{color:var(--ink); display:block; font-size:14.5px}
+.steps li::before{content:counter(st); position:absolute; left:0; top:0; width:27px; height:27px; border-radius:50%; background:var(--accent); color:var(--accent-ink); font:600 13.5px/27px var(--cond); text-align:center}
+/* model */
+.boost-svg{display:block; width:100%; max-width:720px; height:auto; margin:0 auto}
+.spec{margin:0; border:1px solid var(--line); border-radius:8px; background:var(--surface); overflow:hidden}
+.spec div{display:grid; grid-template-columns:200px minmax(0,1fr); gap:16px; padding:10px 18px; border-bottom:1px solid var(--line-2); font-size:14px}
+.spec div:last-child{border-bottom:0}
+.spec dt{font-weight:600; color:var(--ink-2)}
+.spec dd{margin:0}
+/* tiers */
+.mgrid-shadow{display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); gap:14px}
+.shtab{width:100%; border-collapse:collapse; font:400 14px var(--cond)}
+.shtab th,.shtab td{padding:6px 10px; text-align:right; border-bottom:1px solid var(--line-2)}
+.shtab thead th{font-weight:500; color:var(--ink-3); font-size:13px}
+.shtab tbody th{text-align:left; font-weight:500; color:var(--ink-2)}
+.shtab td.hit{color:var(--accent); font-weight:600}
+.shtab td.shd{color:var(--ink-2); background:var(--surface-2)}
+.shfoot{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap}
+.shfoot .note{flex:1 1 200px}
+.noise-svg{display:block; width:100%; height:auto}
+.nlegend{display:flex; flex-wrap:wrap; gap:4px 18px; font-size:13.5px; color:var(--ink-2); margin-top:6px}
+.nlegend b{color:var(--ink); margin-right:3px}
+.dmd{display:inline-block; width:9px; height:9px; background:var(--accent); transform:rotate(45deg); margin-right:7px}
+.tickctl{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-size:14px; color:var(--ink-2); margin-bottom:10px}
+.tickctl input{flex:1 1 220px; max-width:360px; accent-color:var(--accent)}
+.ticks-svg{display:block; width:100%; height:auto}
+.tickfoot{display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; margin-top:8px; font-size:14px}
+.tickfoot .pass{color:var(--accent); font-weight:600}
+.tickfoot .fail{color:var(--nw); font-weight:600}
+.flow{display:grid; grid-template-columns:minmax(0,1.05fr) 82px minmax(0,1fr); align-items:center}
+.fq{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px 16px; font-size:14.5px; display:flex; gap:12px; align-items:flex-start}
+.fq.fq-end{color:var(--ink-2)}
+.qn{flex:none; width:24px; height:24px; border-radius:50%; border:1.5px solid var(--accent); color:var(--accent); font:600 13px/21px var(--cond); text-align:center}
+.fyes{display:flex; flex-direction:column; align-items:center; color:var(--accent); font:600 13px var(--cond)}
+.fno{grid-column:1 / -1; height:34px; margin-left:27px; border-left:2px solid var(--line); padding-left:12px; display:flex; align-items:center; font:600 13px var(--cond); color:var(--ink-3)}
+.fno + .fq{margin-top:0}
+.tcard{background:var(--surface); border:1px solid var(--line); border-left:5px solid var(--tc); border-radius:8px; padding:13px 16px}
+.tcard .th{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}
+.tcard .tm{font-size:14px; color:var(--ink)}
+.tcard .tnums{display:flex; flex-wrap:wrap; gap:4px 22px; margin:8px 0 6px; font-size:14px; color:var(--ink-2)}
+.tcard .tnums b{color:var(--ink); font-size:17px; font-weight:600}
+.tcard .linkbtn{font-size:13.5px}
+/* loss & metrics */
+.score{margin-top:14px; border:1px solid var(--line); border-radius:8px; background:var(--surface)}
+.srow{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.5fr); gap:20px; padding:14px 18px; border-bottom:1px solid var(--line-2); align-items:center}
+.srow:last-child{border-bottom:0}
+.sk{font-weight:500; font-size:14.5px}
+.sk small{display:block; color:var(--ink-3); font-weight:400; font-size:12.5px}
+.pbar{display:grid; grid-template-columns:64px minmax(0,1fr) 62px; gap:10px; align-items:center; font-size:13.5px; color:var(--ink-2)}
+.pbar + .pbar{margin-top:6px}
+.pbar .tr{height:12px; background:var(--line-2); border-radius:2px; overflow:hidden}
+.pbar .tr i{display:block; height:100%; background:var(--t2)}
+.pbar.win{color:var(--ink); font-weight:500}
+.pbar.win .tr i{background:var(--accent)}
+.pbar b{font-weight:600; text-align:right; color:var(--ink)}
+.verdict{font-size:15.5px; margin:14px 0 0; padding-left:14px; border-left:4px solid var(--accent)}
+.mgrid-metric{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start}
+.formula{font:400 21px/1.5 var(--sans); padding:18px 16px; background:var(--surface-2); border:1px solid var(--line-2); border-radius:6px; text-align:center; overflow-x:auto; white-space:nowrap}
+.formula i,.mv{font-family:Georgia, "Times New Roman", serif; font-style:italic}
+.mreasons{font-size:14.5px; gap:10px}
+.whynot{background:var(--surface); border:1px solid var(--line); border-radius:8px}
+.whynot summary{list-style:none; cursor:pointer; padding:14px 16px; display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.whynot summary::-webkit-details-marker{display:none}
+.whynot summary b{font-size:16.5px}
+.whynot .wf{color:var(--ink-2); font-size:13.5px}
+.whynot .q{color:var(--accent); font-size:13.5px; font-weight:500; white-space:nowrap}
+.whynot .q .c,.whynot[open] .q .o{display:none}
+.whynot[open] .q .c{display:inline}
+.whynot[open]{border-color:var(--accent)}
+.whynot .body{padding:0 16px 14px; font-size:14px; color:var(--ink-2)}
+.whynot .body p{margin:0}
+.whynot .body p + p{margin-top:8px}
+/* zero-heavy */
+.mgrid-zero{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px}
+.unit-svg,.tw-svg{display:block; width:100%; height:auto; max-width:560px; margin:0 auto}
+.mnext{margin-top:26px; display:flex; justify-content:flex-start}
+@media (max-width: 1080px){
+  .mgrid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stages{grid-template-columns:minmax(0,1fr)}
+  .stage-arrow{transform:rotate(90deg); height:40px}
+  .mgrid-shadow,.mgrid-zero,.mgrid-metric{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width: 900px){
+  .mt{grid-template-columns:minmax(0,1fr); gap:18px}
+  .mrail{position:static}
+  .mrail ol{display:flex; gap:6px; overflow-x:auto; border-left:0; padding-bottom:4px; scrollbar-width:thin}
+  .mrail button{border:1px solid var(--line); border-radius:999px; margin:0; padding:5px 12px; white-space:nowrap; background:var(--surface)}
+  .mrail button[aria-current="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .mrail button[aria-current="true"] .n{color:inherit}
+}
+@media (max-width: 760px){
+  .flabels,.funnel-svg{display:none}
+  .fstages{display:flex; flex-direction:column; text-align:left; gap:0; margin-top:0}
+  .fst{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px 16px}
+  .fst p{margin-left:0}
+  .fst .tiers{align-items:flex-start}
+  .fconn{display:flex; align-items:center; gap:8px; padding:6px 0 6px 18px; font:500 13px var(--cond); color:var(--ink-2)}
+  .fconn span{transform:rotate(90deg); display:inline-flex; color:var(--ink-3)}
+  .mgrid2,.mgrid3,.mgrid4{grid-template-columns:minmax(0,1fr)}
+  .mh h2{font-size:21px}
+  .mlede{font-size:15.5px}
+  .spec div{grid-template-columns:minmax(0,1fr); gap:2px}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .fyes{flex-direction:row; justify-content:flex-start; gap:8px; padding:6px 0 6px 18px}
+  .fyes svg{transform:rotate(90deg)}
+  .fno{margin-left:18px}
+  .srow{grid-template-columns:minmax(0,1fr); gap:8px}
+}
+@media print{ .mrail{display:none} .mt{grid-template-columns:minmax(0,1fr)} .mchap{break-inside:avoid-page} }
+
+/* from Ablation method */
+.dec{display:flex; gap:14px; align-items:flex-start; background:var(--w-soft); border:1px solid var(--accent); border-radius:8px; padding:12px 16px; margin:0 0 20px}
+.dec-k{flex:none; font:600 12px/1 var(--cond); color:var(--accent-ink); background:var(--accent); padding:5px 8px; border-radius:3px; margin-top:2px}
+.dec p{margin:0; font-size:15px}
+.chain{display:flex; flex-wrap:wrap; align-items:center; gap:8px 6px; margin:4px 0 22px}
+.ch-step{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:10px 14px; display:flex; flex-direction:column; min-width:120px; max-width:200px}
+.ch-step b{font-size:22px; font-weight:600; line-height:1.2}
+.ch-step span{font-size:12.5px; color:var(--ink-2)}
+.ch-step.on{border-color:var(--accent); background:var(--w-soft)}
+.ch-arr{color:var(--ink-3); display:inline-flex}
+.tagline{display:inline-block; font:600 12px var(--cond); color:var(--accent); margin-bottom:4px}
+.formula2{display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px 14px; margin:16px 0}
+.f2b{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px 18px; text-align:center; min-width:180px}
+.f2b span{display:block; font:500 12px var(--cond); color:var(--ink-3)}
+.f2b b{font-size:15.5px}
+.f2b.on{border-color:var(--accent); background:var(--w-soft)}
+.f2o{font-size:26px; color:var(--ink-3)}
+/* Footer */
+.defs{margin-top:34px}
+.defs summary{cursor:pointer; font-weight:600; font-size:15px}
+.defs dl{display:grid; grid-template-columns:180px minmax(0,1fr); gap:8px 20px; margin:14px 0 0; font-size:14px; max-width:110ch}
+.defs dt{font-weight:600; color:var(--ink-2)}
+.defs dd{margin:0}
+.foot{color:var(--ink-3); font-size:13px; margin-top:18px; padding-bottom:env(safe-area-inset-bottom,0px)}
+
+@media (max-width: 1080px){
+  .fc-body{grid-template-columns:minmax(0,1fr)}
+  .clist{grid-template-columns:minmax(0,1fr)}
+  .grid2,.tierwrap{grid-template-columns:minmax(0,1fr)}
+  .top20{grid-template-columns:minmax(0,1fr); grid-template-rows:none; grid-auto-flow:row}
+}
+@media (max-width: 760px){
+  .wrap{padding:0 16px}
+  .masthead h1{font-size:20px}
+  .fsbtn span{display:none}
+  .fsbtn{padding:7px 9px}
+  .lede{font-size:16px}
+  .lineage{flex-direction:column}
+  .lin-arrow{flex-basis:30px; transform:rotate(90deg)}
+  .fc-meta,.fc-body,.ccard .pointers{margin-left:0}
+  .fcard{padding:16px}
+  .wnw.wide{display:none}
+  .wnw-narrow{display:block}
+  .facet{grid-template-columns:minmax(0,1fr); gap:6px}
+  .ov-cats .hd,.ov-row{grid-template-columns:minmax(110px,1fr) 62px 76px}
+  .ov-cats .xn,.ov-cats .xt,.ov-cats .cc,.ov-cats .bar-col{display:none}
+  .sublist .hd,.sublist .r{grid-template-columns:minmax(0,1fr) 62px 76px 70px}
+  .sublist .vw,.sublist .tt{display:none}
+  .defs dl{grid-template-columns:minmax(0,1fr)}
+  .defs dt{margin-top:6px}
+  .colgroup .opts{grid-template-columns:minmax(0,1fr)}
+  .top20 li{grid-template-columns:30px minmax(0,1fr) 56px}
+  .top20 li .hbar{display:none}
+  .stack i{font-size:11px}
+}
+@media (prefers-reduced-motion: reduce){
+  .fcard.flash{animation:none; outline:2px solid var(--accent)}
+  .caret svg,#tip{transition:none}
+}
+@media print{
+  .tabbar,.ex-controls,.tb-controls,.more,.pager,.toolbar{display:none !important}
+  body{background:#fff}
+  .panel,.fcard{break-inside:avoid}
+}
+
+/* ===== Model selection page ===== */
+.tabs .tab{cursor:default}
+.rhint{font-size:12.5px; line-height:1.5; color:var(--ink-3); margin:16px 0 0 14px; max-width:24ch}
+.mchap > .chain{margin-bottom:18px}
+.ic-row{display:flex; gap:10px; align-items:center}
+
+/* 02 ranked lists */
+.rk.w{--rk:var(--w); --rk-soft:var(--w-soft)}
+.rk.nw{--rk:var(--nw); --rk-soft:var(--nw-soft)}
+.rk-h{display:flex; align-items:center; font-size:15.5px; font-weight:600}
+.rk-h .dot{background:var(--rk)}
+.rk-q{margin:3px 0 14px; font-size:14.5px; color:var(--ink-2)}
+.rk-list{display:flex; flex-direction:column; gap:5px}
+.rk-top{background:var(--rk-soft); border-radius:6px; padding:8px 10px 10px; margin:0 -10px 3px; display:flex; flex-direction:column; gap:5px}
+.rk-top-l{font:600 12.5px var(--cond); color:var(--ink); margin-bottom:2px}
+.rk-r{display:grid; grid-template-columns:20px minmax(0,1fr); gap:10px; align-items:center; font:500 12.5px var(--cond); color:var(--ink-3)}
+.rk-b{height:9px; background:var(--line-2); border-radius:2px; overflow:hidden}
+.rk-b i{display:block; height:100%; background:var(--rk); opacity:.38}
+.rk-top .rk-b{background:var(--surface)}
+.rk-top .rk-b i{opacity:1}
+.rk-top .rk-r{color:var(--ink)}
+.rk-more{font:500 13px var(--cond); color:var(--ink-3); padding:2px 0 0 30px}
+.rk .note{margin-top:12px}
+
+/* 03 data */
+.unitf{display:flex; flex-direction:column; align-items:stretch; gap:6px; margin:16px auto 12px; max-width:340px}
+.unitf .f2b{min-width:0}
+.unitf .f2o{text-align:center; line-height:1}
+.unitf .f2b b{font-size:22px; font-weight:600; letter-spacing:-.01em}
+.pool{display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px}
+.pool-bar{display:flex; flex:1 1 380px; height:38px; border-radius:4px; overflow:hidden; min-width:240px}
+.pool-bar i{display:flex; align-items:center; padding:0 12px; font:500 13.5px var(--cond); white-space:nowrap; overflow:hidden; font-style:normal}
+.pool-bar .cl{background:var(--t0); color:var(--accent-ink)}
+.pool-bar .nc{background:var(--o1); color:var(--ink)}
+.pool-plus{font-size:24px; line-height:1; color:var(--ink-3)}
+.adds{display:flex; flex-wrap:wrap; gap:8px}
+.add{border:1.5px dashed var(--accent); border-radius:999px; padding:6px 13px; font-size:13.5px; background:var(--surface)}
+.pool-k{display:flex; flex-wrap:wrap; gap:4px 20px; font-size:13px; color:var(--ink-3); margin-top:8px}
+.lockline{display:flex; gap:12px; align-items:flex-start; margin:16px 0 12px; font-size:15px}
+.lockline svg{flex:none; color:var(--accent); margin-top:1px}
+
+/* 04 months */
+.mo-ctl{display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin-bottom:16px}
+.mo{display:grid; grid-template-columns:repeat(29,minmax(0,1fr)); column-gap:3px; row-gap:6px}
+.mo-role{grid-row:1; border-bottom:2px solid var(--rc); padding:0 1px 4px; font:600 12.5px/1.2 var(--cond); color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:color .25s}
+.mo-cell{grid-row:2; height:36px; border-radius:3px; background:var(--rc); transition:background-color .35s ease}
+.mo-cell.x{background:transparent; border:1.5px dashed var(--ink-3)}
+.mo-lab{grid-row:3; text-align:center; font:400 11.5px var(--cond); color:var(--ink-3)}
+.mo-desc{margin:16px 0 18px; font-size:15px; color:var(--ink-2); max-width:84ch; min-height:3em}
+.mo-desc strong{color:var(--ink); font-weight:600}
+.tcard .tr2{font:600 13px var(--cond); color:var(--ink-2)}
+.tcard h3{font-size:15px; margin:2px 0 4px}
+.tcard p{margin:0; font-size:14px; color:var(--ink-2)}
+
+/* 05 contenders */
+.lineup{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px}
+.cand{appearance:none; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:12px 14px 14px; cursor:pointer; display:flex; flex-direction:column; gap:3px; color:var(--ink); font:inherit; min-width:0}
+.cand:hover{border-color:var(--ink-3)}
+.cand[aria-pressed="true"]{border-color:var(--accent); box-shadow:inset 0 3px 0 var(--accent); background:var(--w-soft)}
+.cand svg{display:block; width:100%; max-width:132px; height:58px; color:var(--accent); margin:2px 0 8px}
+.cand .cn{font:600 12.5px var(--cond); color:var(--ink-3)}
+.cand b{font-size:15px; line-height:1.3}
+.cand .r{font-size:13.5px; color:var(--ink-2)}
+.cand .badge{margin:0 0 2px; align-self:flex-start}
+.cd{margin-top:12px; background:var(--surface); border:1px solid var(--accent); border-radius:8px; padding:18px 22px 20px}
+.cd-h{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin-bottom:14px}
+.cd-h h3{font-size:19px; letter-spacing:-.01em}
+.cd-h span{color:var(--ink-2); font-size:14.5px}
+.cd-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 32px; margin:0}
+.cd-grid > div{min-width:0}
+.cd-grid dt{font:600 13px var(--cond); color:var(--accent); margin-bottom:3px}
+.cd-grid dd{margin:0; font-size:14.5px; color:var(--ink-2)}
+.cd-ex{margin-top:20px; padding-top:16px; border-top:1px solid var(--line-2)}
+.cd-ex .formula2{margin:6px 0 16px}
+.hx{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+.hx-c{border:1px solid var(--line); border-radius:8px; padding:13px 15px; background:var(--surface-2)}
+.hcp-h{display:flex; align-items:center; gap:10px; margin-bottom:6px}
+.hcp-id{width:30px; height:30px; border-radius:50%; background:var(--ink); color:var(--surface); font:600 15px/30px var(--sans); text-align:center; flex:none}
+.hcp-p{font-size:13.5px; color:var(--ink-2)}
+.hx-r{display:grid; grid-template-columns:186px minmax(0,1fr) 60px; gap:10px; align-items:center; font-size:13.5px; color:var(--ink-2); margin-top:7px}
+.hx-r .tr{height:10px; background:var(--line-2); border-radius:2px; overflow:hidden}
+.hx-r .tr i{display:block; height:100%; background:var(--accent)}
+.hx-r b{text-align:right; color:var(--ink); font-weight:600}
+.hx-t{display:flex; justify-content:space-between; gap:10px; margin-top:10px; padding-top:9px; border-top:1px solid var(--line-2); font-size:14.5px}
+.hx-t b{font-size:16px}
+.whynot.untested{margin-top:16px}
+.tt{width:100%; border-collapse:collapse; font-size:14px}
+.tt th,.tt td{padding:8px 12px 8px 0; border-bottom:1px solid var(--line-2); text-align:left; vertical-align:top}
+.tt thead th{font:500 12.5px var(--cond); color:var(--ink-3)}
+.tt tbody th{font-weight:600; color:var(--ink); white-space:nowrap; padding-right:18px}
+.tt td{color:var(--ink-2)}
+.tt tr:last-child th,.tt tr:last-child td{border-bottom:0}
+
+/* 06 race */
+.stage .res{text-align:right}
+.pipe{display:grid; grid-template-columns:minmax(0,1.35fr) 44px minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,.9fr); align-items:center}
+.pipe-arr{display:flex; justify-content:center; color:var(--ink-3)}
+.pm{display:flex; flex-direction:column; gap:6px}
+.pm > div{background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:7px 12px; font-size:14px; display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.pm small{color:var(--ink-3); font-size:12.5px; text-align:right}
+.pm .base{border-color:var(--accent)}
+.pm .built{margin-left:18px; border-style:dashed; flex-direction:column; gap:1px}
+.pm .built small{text-align:left}
+.pbox{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px 16px; font-size:14px; color:var(--ink-2)}
+.pbox b{display:block; color:var(--ink); font-size:15px; margin-bottom:3px}
+.pbox.on{border-color:var(--accent); background:var(--w-soft)}
+
+/* 07 measures and noise */
+.mtag{display:inline-block; font:500 12px/1 var(--cond); padding:4px 7px; border-radius:3px; margin-left:8px; vertical-align:1px; white-space:nowrap}
+.mtag.p{background:var(--accent); color:var(--accent-ink)}
+.mtag.s{background:var(--line-2); color:var(--ink-2)}
+.mtag.d{border:1px solid var(--accent); color:var(--accent); padding:3px 6px}
+.srow .sd{font-size:14px; color:var(--ink-2)}
+.nx{background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:18px 22px 20px}
+.nx-ctl{display:flex; flex-wrap:wrap; gap:10px 28px; margin-bottom:12px}
+.nx-sl{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-size:14.5px; color:var(--ink-2); margin:4px 0 2px; padding-top:12px; border-top:1px solid var(--line-2)}
+.nx-sl input{flex:1 1 240px; max-width:440px; accent-color:var(--accent)}
+.nx-sl label{white-space:nowrap}
+.nx-sl output{display:inline-block; font:600 17px var(--cond); color:var(--ink); min-width:48px; text-align:center}
+.nx-read{font-size:16.5px; line-height:1.6; max-width:82ch; margin:14px 0 4px}
+.nx-read b{font-weight:600}
+.nx-chart{margin:4px 0 2px}
+.nx-chart svg{display:block; width:100%; height:auto}
+.nx-v{display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; font-size:15px; margin-top:4px}
+.vchip{font:600 12.5px/1 var(--cond); padding:5px 8px; border-radius:3px; white-space:nowrap}
+.vchip.in{background:var(--nw-soft); color:var(--ink)}
+.vchip.out{background:var(--accent); color:var(--accent-ink)}
+.nx .note{margin-top:12px}
+.tpl{width:100%; border-collapse:collapse; font-size:13.5px; min-width:760px}
+.tpl th,.tpl td{padding:9px 12px; border-bottom:1px solid var(--line-2); text-align:center}
+.tpl thead th{font:500 13px var(--cond); color:var(--ink-2); background:var(--surface-2); border-bottom:1px solid var(--line)}
+.tpl tbody th{text-align:left; font-weight:500; color:var(--ink)}
+.tpl tbody th small{display:block; font-weight:400; color:var(--ink-3); font-size:12.5px}
+.tpl td{color:var(--ink-3)}
+.tpl .b{background:var(--w-soft)}
+.tpl thead th.b{color:var(--ink)}
+.tpl tr:last-child th,.tpl tr:last-child td{border-bottom:0}
+
+/* 08 decide */
+.scen{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.scen-d{font-size:14.5px; color:var(--ink-2); min-height:22px; margin:10px 0 16px; max-width:90ch}
+.gates{max-width:920px}
+.gate{display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:14px; align-items:start; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px 16px; transition:border-color .2s, opacity .2s, background-color .2s}
+.gate .gn{width:28px; height:28px; border-radius:50%; border:1.5px solid var(--accent); color:var(--accent); font:600 13.5px/25px var(--cond); text-align:center}
+.gate h3{font-size:15.5px; margin:3px 0 3px}
+.gate p{margin:0; font-size:14px; color:var(--ink-2)}
+.gate .gw{margin-top:7px; font-size:14px; color:var(--ink); font-weight:500}
+.gate .gw:empty{display:none}
+.gs{font:600 12.5px/1 var(--cond); padding:5px 8px; border-radius:3px; white-space:nowrap; margin-top:3px}
+.gs:empty{display:none}
+.gate.pass{border-color:var(--accent)}
+.gate.pass .gn{background:var(--accent); color:var(--accent-ink)}
+.gate.pass .gs{background:var(--accent); color:var(--accent-ink)}
+.gate.fail{border-color:var(--nw)}
+.gate.fail .gn{border-color:var(--nw); color:var(--nw)}
+.gate.fail .gs{background:var(--nw-soft); color:var(--ink)}
+.gate.skip .gs{background:var(--line-2); color:var(--ink-2)}
+.gate.off{opacity:.4}
+.glink{display:flex; align-items:center; gap:12px; height:30px; padding-left:31px}
+.glink span{width:2px; height:100%; background:var(--line)}
+.glink em{font:600 12.5px var(--cond); color:var(--ink-3); font-style:normal}
+.gends{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:14px; max-width:920px}
+.gend{border:1px solid var(--line); border-radius:8px; padding:14px 16px; background:var(--surface); transition:border-color .2s, background-color .2s}
+.gend .gk{font:600 12.5px var(--cond); color:var(--ink-3)}
+.gend h3{font-size:16px; margin:2px 0 3px}
+.gend p{margin:0; font-size:14px; color:var(--ink-2)}
+.gend.on{border-color:var(--accent); background:var(--w-soft)}
+.gends.dim .gend:not(.on){opacity:.45}
+
+/* 09 next */
+.plan{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; counter-reset:pl}
+.plan li{counter-increment:pl; background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px 16px; display:grid; grid-row:span 4; grid-template-rows:subgrid; row-gap:6px; align-content:start}
+.plan li::before{content:counter(pl); width:27px; height:27px; border-radius:50%; background:var(--accent); color:var(--accent-ink); font:600 13.5px/27px var(--cond); text-align:center; margin-bottom:2px; justify-self:start}
+.plan b{font-size:15px; line-height:1.35}
+.plan p{margin:0; font-size:14px; color:var(--ink-2)}
+.plan .out{padding-top:9px; border-top:1px solid var(--line-2); font-size:13.5px; color:var(--ink)}
+.plan .out span{display:block; font:600 12.5px var(--cond); color:var(--accent); margin-bottom:1px}
+
+/* technical details */
+.tech > summary{font-size:15.5px}
+.tech h3{font-size:15px; margin:22px 0 8px}
+.tech .tt td,.tech .tt th{font-size:13.5px}
+.tech .note{margin-top:8px}
+.tech h3{scroll-margin-top:70px}
+.tun-rules{margin:4px 0 18px}
+.tun-ctl{margin:0 0 14px}
+.tun-p h4{font-size:15px; margin:0 0 8px}
+.tun-p .pointers{margin-top:12px}
+.tun-fix{font-size:13.5px; color:var(--ink-2); margin:10px 0 0; max-width:110ch}
+.tech code{font-size:12.5px; background:var(--surface-2); border:1px solid var(--line-2); border-radius:3px; padding:0 4px; white-space:nowrap}
+.tt-h tbody th{white-space:normal; width:170px}
+.tun-p .tt{min-width:760px}
+.tun-fix code,.tun-p li code{white-space:normal}
+.tun-link{margin:14px 0 0; font-size:14px}
+.cd .tun-link{margin-top:14px}
+.gloss{display:grid; grid-template-columns:200px minmax(0,1fr); gap:8px 20px; margin:0; font-size:14px; max-width:110ch}
+.gloss dt{font-weight:600; color:var(--ink-2)}
+.gloss dd{margin:0}
+
+@media (max-width: 1180px){
+  .lineup{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .plan{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pipe{grid-template-columns:minmax(0,1fr)}
+  .pipe-arr{transform:rotate(90deg); height:36px}
+}
+@media (max-width: 900px){
+  .rhint{display:none}
+}
+@media (max-width: 760px){
+  .lineup{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cd{padding:16px}
+  .cd-grid,.hx,.gends,.plan{grid-template-columns:minmax(0,1fr)}
+  .hx-r{grid-template-columns:104px minmax(0,1fr) 52px}
+  .gate{grid-template-columns:30px minmax(0,1fr)}
+  .gs{grid-column:2; justify-self:start; margin-top:0}
+  .mo{column-gap:2px}
+  .mo-role{display:none}
+  .mo-cell{height:30px; border-radius:2px}
+  .mo-lab{visibility:hidden; overflow:visible; white-space:nowrap}
+  .mo-lab.k{visibility:visible}
+  .nx{padding:16px}
+  .nx-sl input{flex-basis:100%; max-width:none}
+  .cd-ex .formula2{flex-direction:column; align-items:stretch; gap:4px}
+  .cd-ex .f2o{text-align:center; font-size:20px}
+  .gloss{grid-template-columns:minmax(0,1fr)}
+  .gloss dt{margin-top:6px}
+  .unitf .f2b b{font-size:19px}
+}
+@media (prefers-reduced-motion: reduce){
+  .mo-cell,.mo-role,.gate,.gend{transition:none}
+}
+@media print{
+  .fsbtn,.rhint,.scen,.mo-ctl,.nx-ctl,.nx-sl,.tun-ctl,.tun-link{display:none !important}
+  .tun-p[hidden]{display:block !important; margin-top:18px}
+  .cand,.gate,.plan li,.tcard{break-inside:avoid}
+}
+
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <h1>Model selection methodology</h1>
+    <p>Kerendia NBA 3.1: how the production model will be chosen on the agreed feature pool</p>
+  </div>
+</header>
+<nav class="tabbar" aria-label="Sections">
+  <div class="wrap tabrow">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" tabindex="-1">Methodology</button>
+    </div>
+    <button class="fsbtn" id="fs-btn" type="button" aria-pressed="false"></button>
+  </div>
+</nav>
+
+<main class="wrap">
+<section class="view" id="view-method" role="tabpanel">
+<div class="mt">
+  <nav class="mrail" aria-label="Chapters">
+    <ol id="rail"></ol>
+    <p class="rhint">Press → and ← to move between chapters, and F for full screen.</p>
+  </nav>
+  <div class="mbody">
+
+  <!-- 01 -->
+  <section class="mchap" id="m-question" aria-labelledby="m-question-h">
+    <div class="mh"><span class="no">01</span><h2 id="m-question-h">From 2,200 features to one production model</h2></div>
+    <p class="mlede">The NBA 3.1 model ranks HCPs by their expected Kerendia <span class="g" data-g="nbrx">new-to-brand prescriptions (NBRx)</span> in the coming month. Feature selection settled which signals the model uses. This step decides <strong>which model does the ranking</strong>.</p>
+    <div class="chain" aria-label="2,200 agreed features, 5 approaches compared over 2 rounds, 1 production model">
+      <div class="ch-step"><b>2,200</b><span>agreed features, plus three additions</span></div><span class="ch-arr" data-arrow></span>
+      <div class="ch-step"><b>5</b><span>approaches compared</span></div><span class="ch-arr" data-arrow></span>
+      <div class="ch-step"><b>2</b><span>rounds: like-for-like, then tuned</span></div><span class="ch-arr" data-arrow></span>
+      <div class="ch-step on"><b>1</b><span>production model</span></div>
+    </div>
+    <div class="dec"><span class="dec-k">The bar</span><p><strong>LightGBM stays in production unless a challenger is clearly better.</strong> Clearly better means it finds more NBRx or new writers by more than normal month-to-month noise, in both test months, and it changes who is at the top of the list.</p></div>
+    <div class="mgrid3">
+      <div class="mcard"><span class="ic" data-icon="layers"></span><h3>Same inputs</h3><p>Every approach sees the same features and the same training and test months, and is scored by the same code.</p></div>
+      <div class="mcard"><span class="ic" data-icon="ruler"></span><h3>Same yardstick as the backtest</h3><p>NBRx and new writers found among the top-ranked HCPs, with existing writers and non-writers ranked separately, plus model fit and calibration.</p></div>
+      <div class="mcard"><span class="ic" data-icon="scale"></span><h3>Same effort</h3><p>All approaches first run like-for-like. Each then gets an equal tuning budget, so none wins simply by being tuned more.</p></div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="mchap" id="m-best" aria-labelledby="m-best-h">
+    <div class="mh"><span class="no">02</span><h2 id="m-best-h">What “best” means</h2></div>
+    <p class="mlede">Reps act on the ranking, so the best model is the one that puts the <strong>right HCPs at the top</strong>. <span class="g" data-g="writer">Existing writers</span> and <span class="g" data-g="nonwriter">non-writers</span> are ranked separately, because they answer different questions.</p>
+    <div class="mgrid2">
+      <div class="mpanel rk w">
+        <div class="rk-h"><span class="dot"></span>Existing writers<span class="illus">Illustration</span></div>
+        <p class="rk-q">Who will write the most NBRx?</p>
+        <div class="rk-list" data-rank="w"></div>
+        <p class="note">Judged by the NBRx found in the <span class="g" data-g="topk">top K</span>.</p>
+      </div>
+      <div class="mpanel rk nw">
+        <div class="rk-h"><span class="dot"></span>Non-writers<span class="illus">Illustration</span></div>
+        <p class="rk-q">Who is most likely to write their first Kerendia prescription?</p>
+        <div class="rk-list" data-rank="nw"></div>
+        <p class="note">Judged by the new writers found in the <span class="g" data-g="topk">top K</span>.</p>
+      </div>
+    </div>
+    <p class="mtext" style="margin-top:14px">K is 5,000, 10,000, 15,000 and 20,000 HCPs, as in the backtest already shared.</p>
+    <p class="callout"><strong>Model fit and calibration matter as well, but they come second to the ranking.</strong> Forecast totals can be rescaled if absolute volumes are needed. The ranking is what drives targeting.</p>
+  </section>
+
+  <!-- 03 -->
+  <section class="mchap" id="m-data" aria-labelledby="m-data-h">
+    <div class="mh"><span class="no">03</span><h2 id="m-data-h">The data and the feature pool</h2></div>
+    <p class="mlede">The model learns from monthly snapshots of every HCP. The target is rare: <strong>most HCP-months have no Kerendia NBRx at all</strong>, and a few HCPs write many.</p>
+    <div class="mgrid-zero">
+      <div class="mpanel">
+        <div class="mph"><b>One row is one HCP in one month</b></div>
+        <div class="unitf">
+          <div class="f2b"><span>HCPs</span><b>294,726</b></div>
+          <span class="f2o">×</span>
+          <div class="f2b"><span>monthly snapshots, c1–c24</span><b>24</b></div>
+          <span class="f2o">=</span>
+          <div class="f2b on"><span>HCP-months of training data</span><b>≈7.1 million</b></div>
+        </div>
+        <p class="note">The target is Kerendia NBRx in the month.</p>
+      </div>
+      <div class="mpanel">
+        <div class="mph"><b>About 1.8% of HCP-months have any NBRx</b><span class="illus">Illustration</span></div>
+        <div data-units></div>
+        <p class="note">Each square is one HCP-month: 18 in every 1,000 have at least one NBRx.</p>
+      </div>
+    </div>
+
+    <h3 class="msub">The feature pool</h3>
+    <div class="mpanel">
+      <div class="pool">
+        <div class="pool-bar" role="img" aria-label="2,200 agreed features: 1,400 claims and 800 non-claims"><i class="cl" style="flex:1400">1,400 claims</i><i class="nc" style="flex:800">800 non-claims</i></div>
+        <span class="pool-plus" aria-hidden="true">+</span>
+        <div class="adds"><span class="add">Calendar year</span><span class="add">Months since Kerendia launch</span><span class="add">Clickstream features</span></div>
+      </div>
+      <div class="pool-k"><span>Solid: the 2,200 features agreed in the feature selection</span><span>Dashed: the three additions, as requested</span></div>
+    </div>
+    <div class="lockline"><span data-icon="lock"></span><span><strong>The feature pool is locked before the comparison starts</strong>, so every approach sees exactly the same features.</span></div>
+    <ul class="pointers">
+      <li>The baseline is also run <strong>with and without the three additions</strong>, so their contribution can be reported on its own.</li>
+      <li>Importance is measured with <span class="g" data-g="shap">SHAP</span>, the exact contribution of each feature to each prediction.</li>
+    </ul>
+  </section>
+
+  <!-- 04 -->
+  <section class="mchap" id="m-months" aria-labelledby="m-months-h">
+    <div class="mh"><span class="no">04</span><h2 id="m-months-h">Training and test months</h2></div>
+    <p class="mlede">The months follow the backtest already shared, so results can be compared directly. <strong>The months used to choose the model are never used to train it.</strong></p>
+    <div class="mpanel">
+      <div class="mo-ctl seg" role="group" aria-label="Show months">
+        <span class="lbl">Show</span>
+        <button class="chip" data-mo="tune" aria-pressed="true">While tuning</button>
+        <button class="chip" data-mo="final" aria-pressed="false">Final model</button>
+      </div>
+      <div class="mo" id="mo" role="img" aria-label="Months c1 to c29 coloured by how each is used"></div>
+      <p class="mo-desc" id="mo-desc" aria-live="polite"></p>
+      <div class="mgrid4" id="mo-cards"></div>
+    </div>
+    <p class="mtext" style="margin-top:14px">c27 and c28 were also used in the feature-list backtest. If a later month (c29 or after) becomes available, it becomes an additional check that no part of this work has seen.</p>
+  </section>
+
+  <!-- 05 -->
+  <section class="mchap" id="m-five" aria-labelledby="m-five-h">
+    <div class="mh"><span class="no">05</span><h2 id="m-five-h">The five approaches</h2></div>
+    <p class="mlede">One baseline and four challengers. Each challenger is here for a reason: <strong>a second opinion, a different design, a steadier average, or a model built for rare events</strong>. Select an approach to see why it’s included.</p>
+    <div class="lineup" id="lineup" role="group" aria-label="Approaches"></div>
+    <div class="cd" id="cd" aria-live="polite"></div>
+    <details class="whynot untested">
+      <summary><span><b>Approaches considered but not tested</b> <span class="wf">Seven approaches, and why they are left out</span></span><span class="q"><span class="o">Show</span><span class="c">Hide</span></span></summary>
+      <div class="body">
+        <div class="tablewrap"><table class="tt">
+          <thead><tr><th scope="col">Approach</th><th scope="col">Why it is not in the comparison</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Stacking with a second-level model</th><td>Adds training cost and makes explanations a “model of models”, for little expected gain over a simple average.</td></tr>
+            <tr><th scope="row">Linear count models (for example Poisson elastic net)</th><td>Not expected to match tree models on 2,200 correlated features. Could be run once as a sanity check.</td></tr>
+            <tr><th scope="row">Neural networks (MLP, TabNet, transformers for tables)</th><td>On large tables of numeric features, well-tuned boosted trees usually match or beat them, at a much lower tuning cost.</td></tr>
+            <tr><th scope="row">Sequence models (for example LSTM)</th><td>24 monthly snapshots are a short history, and the features already summarise past activity over several time windows.</td></tr>
+            <tr><th scope="row">Survival models</th><td>Only needed if the target becomes “time to first NBRx”. The monthly target already answers the business question.</td></tr>
+            <tr><th scope="row">Random forest, extra trees</th><td>Generally outperformed by gradient boosting on this kind of data.</td></tr>
+            <tr><th scope="row">Bayesian hierarchical models</th><td>Do not scale well to about 7 million HCP-months.</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 06 -->
+  <section class="mchap" id="m-race" aria-labelledby="m-race-h">
+    <div class="mh"><span class="no">06</span><h2 id="m-race-h">A fair race</h2></div>
+    <p class="mlede">Every approach uses the same features, the same months and the same scoring code. The comparison runs in <strong>two rounds</strong>: a like-for-like first read, then tuning with an equal budget.</p>
+    <div class="stages">
+      <div class="stage">
+        <div class="sh"><h3>Round A: like-for-like</h3><span class="res">First scorecard</span></div>
+        <p class="sp">A fast, fair first read of all five approaches.</p>
+        <ol class="steps">
+          <li><b>Comparable starting settings</b>Every approach runs with comparable settings and <span class="g" data-g="early">early stopping</span>, with no tuning.</li>
+          <li><b>Single models in parallel</b>LightGBM, XGBoost and CatBoost train side by side. The average and the hurdle model are built from their outputs.</li>
+          <li><b>Set aside what is clearly behind</b>Any approach that is clearly behind is not carried into Round B.</li>
+        </ol>
+      </div>
+      <div class="stage-arrow" aria-hidden="true" data-arrow></div>
+      <div class="stage">
+        <div class="sh"><h3>Round B: equal tuning budget</h3><span class="res">Tuned scorecard on c25–c26</span></div>
+        <p class="sp">Each remaining approach gets the same chance to improve.</p>
+        <ol class="steps">
+          <li><b>Equal budget</b>Each remaining single model gets the same number of trials or the same compute time.</li>
+          <li><b>One tuning target</b><span class="g" data-g="dev">Poisson deviance</span> on c23–c24. Searches use a sample of HCPs, keeping all of an HCP’s months together, and the best settings are then confirmed on the full data.</li>
+          <li><b>Rebuild the combined models</b>The average and the hurdle model are rebuilt from the tuned components.</li>
+        </ol>
+        <p class="tun-link"><button class="linkbtn" data-open-tuning="lgbm">See the settings searched for each approach</button></p>
+      </div>
+    </div>
+
+    <h3 class="msub">One scoring pipeline</h3>
+    <div class="pipe">
+      <div class="pm" aria-label="The five approaches">
+        <div class="base">LightGBM <small>baseline</small></div>
+        <div>XGBoost</div>
+        <div>CatBoost</div>
+        <div class="built">Average <small>built from LightGBM and XGBoost</small></div>
+        <div class="built">Hurdle model <small>built from two LightGBM stages</small></div>
+      </div>
+      <div class="pipe-arr" aria-hidden="true" data-arrow></div>
+      <div class="pbox"><b>Stored predictions</b>Every approach stores its prediction for every HCP and month.</div>
+      <div class="pipe-arr" aria-hidden="true" data-arrow></div>
+      <div class="pbox"><b>One scoring script</b>Computes every measure, the same way, for every approach.</div>
+      <div class="pipe-arr" aria-hidden="true" data-arrow></div>
+      <div class="pbox on"><b>Scorecard</b>Shared after each round.</div>
+    </div>
+    <p class="mtext" style="margin-top:14px">Because predictions are stored, averaged or combined models can be checked without retraining.</p>
+  </section>
+
+  <!-- 07 -->
+  <section class="mchap" id="m-noise" aria-labelledby="m-noise-h">
+    <div class="mh"><span class="no">07</span><h2 id="m-noise-h">Better, or just noise?</h2></div>
+    <p class="mlede">Every approach is scored the same way on every test month from c25 to c28. The hard part is telling <strong>a real gain from normal month-to-month variation</strong>.</p>
+
+    <h3 class="msub" style="margin-top:0">What we measure</h3>
+    <div class="score" style="margin-top:0">
+      <div class="srow"><div class="sk">NBRx found in the top K<small>K = 5,000, 10,000, 15,000, 20,000</small></div><div class="sd">How much of the month’s NBRx the top-ranked HCPs actually wrote, with existing writers and non-writers ranked separately. <span class="mtag p">Primary</span></div></div>
+      <div class="srow"><div class="sk">HCPs with NBRx found in the top K<small>For non-writers: new writers found</small></div><div class="sd">How many of the top-ranked HCPs wrote at least one NBRx. <span class="mtag p">Primary</span></div></div>
+      <div class="srow"><div class="sk">Top-5% overlap with the baseline</div><div class="sd">The share of the baseline’s top 5% that the challenger also ranks in its top 5%, for writers and non-writers. It shows whether reps would see a different list. <span class="mtag d">Decision check</span></div></div>
+      <div class="srow"><div class="sk">Poisson deviance</div><div class="sd">How well forecasts fit actual NBRx, for all HCPs, existing writers and non-writers. Lower is better. <span class="mtag s">Secondary</span></div></div>
+      <div class="srow"><div class="sk">Forecast / actual</div><div class="sd">Forecast total NBRx divided by the actual total; 1.00 is perfect. <span class="mtag s">Secondary</span></div></div>
+      <div class="srow"><div class="sk">Training and scoring time</div><div class="sd">The running cost of each approach. <span class="mtag s">Cost</span></div></div>
+    </div>
+
+    <h3 class="msub">The noise band</h3>
+    <p class="mtext">Monthly counts naturally vary by about <strong>2 × the square root of the count</strong>. A difference smaller than that cannot be told apart from chance. Try it on the counts from the feature-list backtest.</p>
+    <div class="nx" id="nx">
+      <div class="nx-ctl">
+        <div class="seg" role="group" aria-label="Month" data-nx="m"></div>
+        <div class="seg" role="group" aria-label="HCPs" data-nx="g"></div>
+        <div class="seg" role="group" aria-label="Top K" data-nx="k"></div>
+        <div class="seg" role="group" aria-label="Measure" data-nx="ms"></div>
+      </div>
+      <div class="nx-sl"><label for="nx-gain">A challenger finds <output id="nx-gout" for="nx-gain">1.0%</output> more</label><input type="range" id="nx-gain" min="0" max="12" step="0.5" value="1" aria-describedby="nx-read"></div>
+      <p class="nx-read" id="nx-read" aria-live="polite"></p>
+      <div class="nx-chart" id="nx-chart"></div>
+      <div class="nx-v" id="nx-v"></div>
+      <p class="note">Counts: found by the 2,200-feature list in the feature-list backtest (c27 and c28). Noise band: 2 × √count, rounded.</p>
+    </div>
+    <p class="callout"><strong>A small percentage gain is not, on its own, evidence that a model is better.</strong> As a second check, HCPs are resampled to put a confidence interval on each difference.</p>
+
+    <h3 class="msub">The scorecard you will receive</h3>
+    <p class="mtext">One column per approach, for every test month and both HCP groups. Filled in after Round A, after Round B, and at confirmation.</p>
+    <div class="panel flush"><div class="tablewrap"><table class="tpl" id="tpl"></table></div></div>
+  </section>
+
+  <!-- 08 -->
+  <section class="mchap" id="m-decide" aria-labelledby="m-decide-h">
+    <div class="mh"><span class="no">08</span><h2 id="m-decide-h">How we decide</h2></div>
+    <p class="mlede">A challenger replaces LightGBM only if it passes every check below. <strong>Ties go to the baseline</strong>: it is the simplest and fastest model, and it is already explained to the business.</p>
+    <div class="seg scen" role="group" aria-label="Try a challenger"><span class="lbl">Try a challenger</span><span id="scen-btns" style="display:contents"></span><span class="illus" style="margin-left:4px">Illustration</span></div>
+    <p class="scen-d" id="scen-d" aria-live="polite">Select a scenario to follow it through the checks.</p>
+    <div class="gates" id="gates"></div>
+    <div class="gends" id="gends">
+      <div class="gend" data-out="replace"><span class="gk">Every check passed</span><h3>Replaces LightGBM</h3><p>Recommended as the production model, once confirmed on c27–c28.</p></div>
+      <div class="gend" data-out="keep"><span class="gk">Any check failed</span><h3>LightGBM stays</h3><p>The simplest and fastest model, already explained to the business.</p></div>
+    </div>
+    <p class="mtext" style="margin-top:16px"><strong>Calibration is secondary.</strong> Forecast totals can be rescaled if absolute volumes are needed. The ranking drives targeting.</p>
+
+    <h3 class="msub">Whichever approach wins, it can still be explained</h3>
+    <div class="mgrid3">
+      <div class="mcard"><h3>LightGBM, XGBoost, CatBoost</h3><p>Exact <span class="g" data-g="shap">SHAP</span> values for each prediction.</p></div>
+      <div class="mcard"><h3>Average of LightGBM and XGBoost</h3><p>The same average of the two models’ SHAP values, because scores are averaged on the log scale.</p></div>
+      <div class="mcard"><h3>Hurdle model</h3><p>Separate SHAP explanations for Stage 1, the likelihood of writing, and Stage 2, the volume when writing.</p></div>
+    </div>
+  </section>
+
+  <!-- 09 -->
+  <section class="mchap" id="m-next" aria-labelledby="m-next-h">
+    <div class="mh"><span class="no">09</span><h2 id="m-next-h">What we’re watching, and what comes next</h2></div>
+    <p class="mlede">Four points get extra checks during the comparison. The work then runs in <strong>four steps</strong>, with a scorecard shared after each round.</p>
+    <div class="mgrid2">
+      <div class="mcard"><span class="ic" data-icon="cal"></span><h3>Calendar year and months since launch</h3><p>Both rise steadily over time, so the test months contain values the model has never seen in training. Tree models cannot extrapolate: they treat such values like the latest values they did see.</p><p>We will check how the model uses these two features, and compare results with and without them, before relying on them.</p></div>
+      <div class="mcard"><span class="ic" data-icon="sparse"></span><h3>Clickstream features</h3><p>Digital activity data is often sparse, with many HCPs having no activity. We will check how complete these features are and how much they add, using the same signal-versus-noise check as the rest of the feature pool.</p></div>
+      <div class="mcard"><span class="ic" data-icon="sliders"></span><h3>Comparable settings across libraries</h3><p>The three libraries do not have identical settings. Round A matches them as closely as the libraries allow, and Round B gives each library the same tuning budget.</p></div>
+      <div class="mcard"><span class="ic" data-icon="months"></span><h3>Test months</h3><p>c27–c28 were used in the feature-list backtest. Any later month that becomes available will serve as an additional untouched check.</p></div>
+    </div>
+
+    <h3 class="msub">The plan</h3>
+    <ol class="plan">
+      <li><b>Lock the feature pool</b><p>Include the three additions. Run the baseline with and without them.</p><div class="out"><span>Output</span>Final feature list; effect of the additions</div></li>
+      <li><b>Round A</b><p>Like-for-like run of all five approaches.</p><div class="out"><span>Output</span>First scorecard; approaches carried forward</div></li>
+      <li><b>Round B</b><p>Tuning with an equal budget; rebuild the average and the hurdle model.</p><div class="out"><span>Output</span>Tuned scorecard on c25–c26</div></li>
+      <li><b>Confirm and decide</b><p>Confirm on c27–c28 (and any later month), and apply the decision rules.</p><div class="out"><span>Output</span>Recommended production model, with SHAP explanations</div></li>
+    </ol>
+    <p class="callout">We will share the scorecard after each round, and the final recommendation at the end.</p>
+  </section>
+
+  </div>
+</div>
+</section>
+
+<details class="panel defs tech">
+  <summary>Technical details: starting settings, tuning ranges and glossary</summary>
+  <h3>Starting settings (Round A)</h3>
+  <div class="tablewrap"><table class="tt">
+    <thead><tr><th scope="col">Setting</th><th scope="col">LightGBM (baseline)</th><th scope="col">XGBoost</th><th scope="col">CatBoost</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Loss</th><td>Tweedie, power 1.3</td><td>Tweedie, power 1.3</td><td>Tweedie, power 1.3</td></tr>
+      <tr><th scope="row">Learning rate</th><td>0.05</td><td>0.05</td><td>0.05</td></tr>
+      <tr><th scope="row">Tree size</th><td>63 leaves, depth 7</td><td>Grown leaf by leaf, 63 leaves, depth 7</td><td>Symmetric trees, depth 7</td></tr>
+      <tr><th scope="row">Minimum data per leaf</th><td>100 rows</td><td>Tuned (this library limits a different quantity)</td><td>Library default</td></tr>
+      <tr><th scope="row">Rows sampled per tree</th><td>80%</td><td>80%</td><td>Library default</td></tr>
+      <tr><th scope="row">Features sampled per tree</th><td>50%</td><td>50%</td><td>50% where supported</td></tr>
+      <tr><th scope="row">L1 / L2 penalty</th><td>1.0 / 1.0</td><td>1.0 / 1.0</td><td>L2 1.0</td></tr>
+      <tr><th scope="row">Number of trees</th><td>Early stopping on c23–c24</td><td>Early stopping on c23–c24</td><td>Early stopping on c23–c24</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The average uses the trained LightGBM and XGBoost models. The hurdle model uses a LightGBM classifier for Stage 1 and a LightGBM count model for Stage 2, with the baseline’s settings as the starting point.</p>
+
+  <h3 id="tuning">Settings tuned in Round B</h3>
+  <ul class="pointers tun-rules">
+    <li><span class="pk">Target:</span>Poisson deviance on c23–c24, with models trained on c1–c22. The hurdle model’s two stages each have their own target, and their combined forecast is then checked against this one.</li>
+    <li><span class="pk">Budget:</span>each approach that is searched gets the same number of trials or the same compute time.</li>
+    <li><span class="pk">Sample:</span>each search uses a sample of HCPs, keeping all of an HCP’s months together. The best settings are then confirmed on the full data.</li>
+    <li><span class="pk">Learning rate:</span>held at 0.05 during tuning. The final models may use 0.02 to 0.03, with more trees.</li>
+    <li><span class="pk">Number of trees:</span>set by early stopping on c23–c24, not searched.</li>
+    <li><span class="pk">Log scale:</span>used for settings whose useful values span several orders of magnitude. Its low end is 0.001 rather than 0, which is effectively no penalty.</li>
+    <li><span class="pk">Missing values:</span>each library’s own handling is kept: LightGBM and XGBoost learn a direction for missing values at each split, and CatBoost places them below the lowest value.</li>
+  </ul>
+  <div class="seg tun-ctl" role="group" aria-label="Approach"><span class="lbl">Approach</span>
+    <button class="chip" data-tun="lgbm" aria-pressed="true">LightGBM</button><button class="chip" data-tun="xgb" aria-pressed="false">XGBoost</button><button class="chip" data-tun="cat" aria-pressed="false">CatBoost</button><button class="chip" data-tun="avg" aria-pressed="false">Average</button><button class="chip" data-tun="hurdle" aria-pressed="false">Hurdle model</button>
+  </div>
+  <div class="tun-p" data-tunp="lgbm">
+    <h4>LightGBM Tweedie (baseline)</h4>
+    <div class="tablewrap"><table class="tt"><thead><tr><th scope="col">Setting</th><th scope="col">Parameter</th><th scope="col">Range</th><th scope="col">Scale</th></tr></thead><tbody><tr><th scope="row">Tweedie power</th><td><code>tweedie_variance_power</code></td><td>1.1 to 1.5</td><td>Linear</td></tr><tr><th scope="row">Leaves per tree</th><td><code>num_leaves</code></td><td>31 to 255, and no more than 2<sup>max_depth</sup></td><td>Log, whole numbers</td></tr><tr><th scope="row">Maximum tree depth</th><td><code>max_depth</code></td><td>6 to 12</td><td>Linear, whole numbers</td></tr><tr><th scope="row">Minimum rows per leaf</th><td><code>min_data_in_leaf</code></td><td>50 to 1,000</td><td>Log, whole numbers</td></tr><tr><th scope="row">Features sampled per tree</th><td><code>feature_fraction</code></td><td>0.3 to 0.8</td><td>Linear</td></tr><tr><th scope="row">Rows sampled per tree</th><td><code>bagging_fraction</code></td><td>0.6 to 0.9</td><td>Linear</td></tr><tr><th scope="row">L1 penalty</th><td><code>lambda_l1</code></td><td>0.001 to 10</td><td>Log</td></tr><tr><th scope="row">L2 penalty</th><td><code>lambda_l2</code></td><td>0.001 to 10</td><td>Log</td></tr></tbody></table></div>
+    <p class="tun-fix"><span class="pk">Held fixed:</span><code>objective = tweedie</code>; <code>learning_rate = 0.05</code>; <code>bagging_freq = 1</code>, which LightGBM needs for row sampling to take effect; missing values with the defaults (<code>use_missing = true</code>, <code>zero_as_missing = false</code>).</p>
+  </div>
+  <div class="tun-p" data-tunp="xgb" hidden>
+    <h4>XGBoost Tweedie</h4>
+    <div class="tablewrap"><table class="tt"><thead><tr><th scope="col">Setting</th><th scope="col">Parameter</th><th scope="col">Range</th><th scope="col">Scale</th></tr></thead><tbody><tr><th scope="row">Tweedie power</th><td><code>tweedie_variance_power</code></td><td>1.1 to 1.5</td><td>Linear</td></tr><tr><th scope="row">Leaves per tree</th><td><code>max_leaves</code></td><td>31 to 255, and no more than 2<sup>max_depth</sup></td><td>Log, whole numbers</td></tr><tr><th scope="row">Maximum tree depth</th><td><code>max_depth</code></td><td>6 to 12</td><td>Linear, whole numbers</td></tr><tr><th scope="row">Minimum weight per leaf</th><td><code>min_child_weight</code></td><td>0.01 to 100</td><td>Log</td></tr><tr><th scope="row">Features sampled per tree</th><td><code>colsample_bytree</code></td><td>0.3 to 0.8</td><td>Linear</td></tr><tr><th scope="row">Rows sampled per tree</th><td><code>subsample</code></td><td>0.6 to 0.9</td><td>Linear</td></tr><tr><th scope="row">L1 penalty</th><td><code>reg_alpha</code></td><td>0.001 to 10</td><td>Log</td></tr><tr><th scope="row">L2 penalty</th><td><code>reg_lambda</code></td><td>0.001 to 10</td><td>Log</td></tr></tbody></table></div>
+    <p class="tun-fix"><span class="pk">Held fixed:</span><code>objective = reg:tweedie</code>; <code>tree_method = hist</code>; <code>grow_policy = lossguide</code>, so trees grow leaf by leaf like LightGBM; <code>learning_rate = 0.05</code>; <code>missing = NaN</code>.</p>
+    <p class="tun-fix"><span class="pk">Why <code>min_child_weight</code> has its own range:</span>it limits the sum of the loss curvature (hessian) in a leaf, not the number of rows. With a Tweedie loss that sum depends on the predictions, so it cannot be copied from LightGBM’s row count and is searched on a wide log scale instead.</p>
+  </div>
+  <div class="tun-p" data-tunp="cat" hidden>
+    <h4>CatBoost Tweedie</h4>
+    <div class="tablewrap"><table class="tt"><thead><tr><th scope="col">Setting</th><th scope="col">Parameter</th><th scope="col">Range</th><th scope="col">Scale</th></tr></thead><tbody><tr><th scope="row">Tweedie power</th><td><code>variance_power</code>, set in <code>loss_function</code></td><td>1.1 to 1.5</td><td>Linear</td></tr><tr><th scope="row">Tree depth</th><td><code>depth</code></td><td>6 to 10</td><td>Linear, whole numbers</td></tr><tr><th scope="row">L2 penalty</th><td><code>l2_leaf_reg</code></td><td>0.001 to 10</td><td>Log</td></tr><tr><th scope="row">Features sampled per split</th><td><code>rsm</code></td><td>0.3 to 0.8</td><td>Linear</td></tr><tr><th scope="row">Rows sampled per tree</th><td><code>subsample</code></td><td>0.6 to 0.9</td><td>Linear</td></tr></tbody></table></div>
+    <p class="tun-fix"><span class="pk">Held fixed:</span><code>grow_policy = SymmetricTree</code>; <code>bootstrap_type = Bernoulli</code>, so that <code>subsample</code> applies; <code>learning_rate = 0.05</code>; <code>nan_mode = Min</code>, the default. The Tweedie power is passed as <code>loss_function = &quot;Tweedie:variance_power=…&quot;</code>.</p>
+    <ul class="pointers">
+      <li><span class="pk">No L1 penalty:</span>CatBoost has no L1 setting.</li>
+      <li><span class="pk">No minimum rows per leaf:</span><code>min_data_in_leaf</code> works only with depthwise or leaf-wise growth, not with symmetric trees.</li>
+      <li><span class="pk">Feature sampling on CPU only:</span><code>rsm</code> is not available on GPU, so if CatBoost runs on GPU this setting is left out of its search.</li>
+    </ul>
+  </div>
+  <div class="tun-p" data-tunp="avg" hidden>
+    <h4>Average of LightGBM and XGBoost</h4>
+    <ul class="pointers">
+      <li><span class="pk">No search of its own,</span>and it uses no tuning budget. It is rebuilt from the tuned LightGBM and XGBoost models.</li>
+      <li><span class="pk">Blend weight:</span>equal by default. Another weight is used only if it is chosen on c25–c26 and confirmed on c27–c28.</li>
+    </ul>
+  </div>
+  <div class="tun-p" data-tunp="hurdle" hidden>
+    <h4>Hurdle model</h4>
+    <p class="tun-fix" style="margin:0 0 10px">The two stages share one budget, the same as a single model’s, so the hurdle model is not tuned more than the other approaches.</p>
+    <div class="tablewrap"><table class="tt tt-h">
+      <thead><tr><th scope="col"></th><th scope="col">Stage 1: probability of writing</th><th scope="col">Stage 2: NBRx when writing</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Model</th><td>LightGBM classifier, <code>objective = binary</code></td><td>LightGBM count model, <code>objective = tweedie</code></td></tr>
+        <tr><th scope="row">Training rows</th><td>All HCP-months; the target is 1 if the HCP writes any NBRx in the month</td><td>Only HCP-months with at least one NBRx, about 1.8% of rows</td></tr>
+        <tr><th scope="row">Tuning target on c23–c24</th><td>Binary log loss</td><td>Poisson deviance on HCP-months with at least one NBRx</td></tr>
+        <tr><th scope="row">Settings searched</th><td><code>num_leaves</code>, <code>max_depth</code>, <code>min_data_in_leaf</code>, <code>feature_fraction</code>, <code>bagging_fraction</code>, <code>lambda_l1</code>, <code>lambda_l2</code>, with the LightGBM ranges</td><td>The same settings, plus <code>tweedie_variance_power</code> (1.1 to 1.5). <code>min_data_in_leaf</code> is searched from 20 to 500, because this stage trains on far fewer rows.</td></tr>
+        <tr><th scope="row">Held fixed</th><td><code>is_unbalance = false</code>, so Stage 1 returns true probabilities for the multiplication</td><td><code>bagging_freq = 1</code></td></tr>
+      </tbody>
+    </table></div>
+    <p class="tun-fix"><span class="pk">Final check:</span>the combined forecast, probability of writing × NBRx when writing, is scored with Poisson deviance on c23–c24, the same target as every other approach.</p>
+  </div>
+
+  <h3>Glossary</h3>
+  <dl class="gloss" id="gloss"></dl>
+</details>
+<p class="foot">Source: Kerendia NBA 3.1 model selection methodology, 14 Dec 2026. Counts in chapter 7 come from the feature-list backtest for the 2,200-feature list.</p>
+</main>
+<div id="tip" role="tooltip"></div>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const nf0 = new Intl.NumberFormat('en-US', {maximumFractionDigits: 0});
+const nf1 = new Intl.NumberFormat('en-US', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const fmt = v => nf0.format(v);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- Glossary (single source for tooltips and the glossary list) ---------- */
+const DEF = {
+  nbrx: ['NBRx', 'New-to-brand prescription of Kerendia.'],
+  writer: ['Existing writer', 'An HCP who has previously written Kerendia.'],
+  nonwriter: ['Non-writer', 'An HCP who has not previously written Kerendia.'],
+  gbt: ['Gradient-boosted trees', 'A model built from many small decision trees, each correcting the errors of the ones before it.'],
+  tweedie: ['Tweedie loss', 'A training objective built for counts with many zeros and a long tail of high values.'],
+  hurdle: ['Hurdle model', 'A two-stage model: first whether the HCP writes, then how much when they do.'],
+  shap: ['SHAP', 'A method that gives each feature’s exact contribution to each prediction.'],
+  dev: ['Poisson deviance', 'A measure of how well forecast counts fit actual counts; lower is better.'],
+  topk: ['Top-K capture', 'The NBRx (or new writers) found among the K highest-ranked HCPs.'],
+  noise: ['Noise band', 'About 2 × the square root of a count. Differences smaller than this are indistinguishable from chance.'],
+  early: ['Early stopping', 'Stopping training when results on held-out months stop improving, to avoid over-fitting.'],
+  calib: ['Forecast / actual', 'Forecast total NBRx divided by the actual total. 1.00 is perfect.'],
+  overlap: ['Top-5% overlap', 'The share of the baseline’s top 5% that a challenger also ranks in its top 5%.']
+};
+document.querySelectorAll('.g[data-g]').forEach(el => { const d = DEF[el.dataset.g]; if (d) { el.setAttribute('data-tip', d[1]); el.tabIndex = 0; } });
+$('gloss').innerHTML = Object.values(DEF).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+
+/* ---------- Tooltip ---------- */
+const tip = $('tip');
+function showTip(el){
+  tip.textContent = el.getAttribute('data-tip');
+  tip.classList.add('on');
+  const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  const x = Math.min(Math.max(8, r.left), window.innerWidth - tw - 8);
+  let y = r.top - th - 8; if (y < 8) y = r.bottom + 8;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+const hideTip = () => tip.classList.remove('on');
+document.addEventListener('mouseover', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el); });
+document.addEventListener('mouseout', e => { if (e.target.closest('[data-tip]')) hideTip(); });
+document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el); });
+document.addEventListener('focusout', hideTip);
+window.addEventListener('scroll', hideTip, {passive: true});
+
+/* ---------- Icons ---------- */
+const S = (w, h, body) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${body}</svg>`;
+const st = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+const ICON = {
+  arrow: S(30, 14, '<path d="M1 7h25M20 1.5L26.5 7 20 12.5" fill="none" stroke="currentColor" stroke-width="1.6"/>'),
+  layers: S(40, 26, `<path d="M20 3l14 6-14 6-14-6z" ${st}/><path d="M6 14l14 6 14-6" ${st} opacity=".6"/><path d="M6 19l14 6 14-6" ${st} opacity=".35"/>`),
+  ruler: S(40, 26, `<rect x="4" y="8" width="32" height="11" rx="1.5" ${st}/><path d="M10 8v4M16 8v6M22 8v4M28 8v6" ${st}/>`),
+  scale: S(40, 26, `<path d="M20 4v19M12 23h16M9 7h22" ${st}/><path d="M9 7l-5 9h10zM31 7l-5 9h10z" ${st}/>`),
+  lock: S(22, 22, `<rect x="4" y="10" width="14" height="10" rx="2" ${st}/><path d="M7 10V7a4 4 0 0 1 8 0v3" ${st}/><circle cx="11" cy="15" r="1.4" fill="currentColor"/>`),
+  cal: S(40, 26, '<rect x="8" y="4" width="24" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 10h24M14 2v4M26 2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="21" y="14" width="6" height="5" rx="1" fill="currentColor"/>'),
+  sparse: S(40, 26, [0, 1, 2, 3, 4, 5].map(i => `<rect x="${2 + i * 6.3}" y="8" width="5" height="10" rx="1" fill="${i === 4 ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.3"/>`).join('')),
+  sliders: S(40, 26, `<path d="M6 7h28M6 13h28M6 19h28" ${st} opacity=".45"/><circle cx="14" cy="7" r="2.6" fill="currentColor"/><circle cx="26" cy="13" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/>`),
+  months: S(40, 26, [0, 1, 2, 3, 4].map(i => `<rect x="${3 + i * 7}" y="8" width="5.5" height="10" rx="1" fill="currentColor" opacity="${i < 3 ? .3 : 1}"/>`).join('') + `<path d="M33 4v18" ${st} stroke-dasharray="2 3"/>`)
+};
+document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = ICON[el.dataset.icon] || ''; });
+document.querySelectorAll('[data-arrow]').forEach(el => { el.innerHTML = ICON.arrow; });
+
+/* ---------- 02 Ranked lists (illustration) ---------- */
+const RANK = {w: [100, 86, 74, 65, 53, 45, 38, 31, 25, 20], nw: [100, 79, 67, 59, 51, 44, 38, 32, 27, 23]};
+document.querySelectorAll('[data-rank]').forEach(el => {
+  const v = RANK[el.dataset.rank], row = (x, i) => `<div class="rk-r"><span>${i + 1}</span><span class="rk-b"><i style="width:${x}%"></i></span></div>`;
+  el.innerHTML = `<div class="rk-top"><span class="rk-top-l">Top K: the HCPs reps act on first</span>${v.slice(0, 4).map(row).join('')}</div>` +
+    v.slice(4).map((x, i) => row(x, i + 4)).join('') + '<div class="rk-more">… and so on down the list</div>';
+});
+
+/* ---------- 03 Units (1.8%) ---------- */
+(function(){
+  let seed = 5; const R = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const on = new Set(); while (on.size < 18) on.add(Math.floor(R() * 1000));
+  let s = '';
+  for (let i = 0; i < 1000; i++) { const c = i % 40, r = Math.floor(i / 40); s += `<rect x="${c * 13}" y="${r * 13}" width="10" height="10" rx="1.5" fill="${on.has(i) ? 'var(--accent)' : 'var(--line)'}"/>`; }
+  document.querySelector('[data-units]').innerHTML = `<svg viewBox="0 0 517 322" class="unit-svg" role="img" aria-label="Illustration: 1,000 squares, 18 of them highlighted">${s}</svg>`;
+})();
+
+/* ---------- 04 Months ---------- */
+const ROLE = {
+  train: {c: 'var(--t0)', name: 'Training', m: 'c1–c24', p: 'Every model learns from these months.'},
+  tune: {c: 'var(--t2)', name: 'Early stopping and tuning', m: 'c23–c24', p: 'Models train on c1–c22 and are checked here to set the number of trees and the tuning settings.'},
+  select: {c: 'var(--o1)', name: 'Model selection', m: 'c25–c26', p: 'Never used for training. Used to compare the approaches.'},
+  confirm: {c: 'var(--c8)', name: 'Final confirmation', m: 'c27–c28', p: 'Never used for training. Used to confirm the choice.'}
+};
+const MO_MODES = {
+  tune: {seg: [[1, 22, 'train', 'Train'], [23, 24, 'tune', 'Tune'], [25, 26, 'select', 'Select'], [27, 28, 'confirm', 'Confirm'], [29, 29, 'extra', '']],
+    d: '<strong>While tuning:</strong> models train on c1–c22 and are checked on c23–c24 to set the number of trees and the tuning settings.'},
+  final: {seg: [[1, 24, 'train', 'Train the final model'], [25, 26, 'select', 'Select'], [27, 28, 'confirm', 'Confirm'], [29, 29, 'extra', '']],
+    d: '<strong>Final model:</strong> once the settings are fixed, the model is retrained on all of c1–c24. Months from c25 on are never used for training.'}
+};
+const KEY_MONTHS = new Set([1, 12, 24, 28]);
+function roleOf(mode, m){ return MO_MODES[mode].seg.find(s => m >= s[0] && m <= s[1]); }
+function renderMonths(mode, first){
+  const box = $('mo');
+  if (first) {
+    let h = '';
+    for (let m = 1; m <= 29; m++) h += `<div class="mo-cell${m === 29 ? ' x' : ''}" style="grid-column:${m}" data-m="${m}" title="c${m}"></div><div class="mo-lab${KEY_MONTHS.has(m) ? ' k' : ''}" style="grid-column:${m}">c${m}</div>`;
+    box.innerHTML = h + '<div id="mo-roles" style="display:contents"></div>';
+  }
+  $('mo-roles').innerHTML = MO_MODES[mode].seg.map(([a, b, r, l]) =>
+    `<div class="mo-role" style="grid-column:${a} / ${b + 1}; --rc:${r === 'extra' ? 'var(--ink-3)' : ROLE[r].c}" title="${esc(r === 'extra' ? 'c29: an extra check, if available' : ROLE[r].name)}">${esc(l)}</div>`).join('');
+  box.querySelectorAll('.mo-cell').forEach(el => { const s = roleOf(mode, +el.dataset.m); if (s[2] !== 'extra') el.style.setProperty('--rc', ROLE[s[2]].c); });
+  $('mo-desc').innerHTML = MO_MODES[mode].d;
+  document.querySelectorAll('[data-mo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mo === mode)));
+}
+$('mo-cards').innerHTML = Object.values(ROLE).map(r => `<div class="tcard" style="--tc:${r.c}"><span class="tr2">${r.m}</span><h3>${r.name}</h3><p>${r.p}</p></div>`).join('');
+renderMonths('tune', true);
+document.querySelectorAll('[data-mo]').forEach(b => b.addEventListener('click', () => renderMonths(b.dataset.mo)));
+
+/* ---------- 05 Approaches ---------- */
+const node = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const edge = (a, b) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="currentColor" stroke-width="1.5" opacity=".55"/>`;
+function tree(edges, nodes){ return edges.map(([a, b]) => edge(a, b)).join('') + nodes.map(([x, y, k]) => node(x, y, k === 0 ? 6 : k === 1 ? 5 : 4, k === 2 ? 'var(--t2)' : k === 1 ? 'var(--t1)' : 'currentColor')).join(''); }
+function leafWise(flip){
+  const f = p => flip ? [132 - p[0], p[1]] : p;
+  const P = {r: [66, 8], a: [42, 24], b: [90, 24], a1: [30, 40], a2: [54, 40], b1: [78, 40], b2: [102, 40], c1: [92, 54], c2: [112, 54]};
+  Object.keys(P).forEach(k => { P[k] = f(P[k]); });
+  return S(132, 60, tree([[P.r, P.a], [P.r, P.b], [P.a, P.a1], [P.a, P.a2], [P.b, P.b1], [P.b, P.b2], [P.b2, P.c1], [P.b2, P.c2]],
+    [[...P.r, 0], [...P.a, 1], [...P.b, 1], [...P.a1, 2], [...P.a2, 2], [...P.b1, 2], [...P.b2, 1], [...P.c1, 2], [...P.c2, 2]]));
+}
+function symmetric(){
+  const r = [66, 8], l1 = [[38, 28], [94, 28]], l2 = [[24, 50], [52, 50], [80, 50], [108, 50]];
+  const lines = [8, 28, 50].map(y => `<line x1="10" x2="122" y1="${y}" y2="${y}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3" opacity=".35"/>`).join('');
+  return S(132, 60, lines + tree([[r, l1[0]], [r, l1[1]], [l1[0], l2[0]], [l1[0], l2[1]], [l1[1], l2[2]], [l1[1], l2[3]]],
+    [[...r, 0], ...l1.map(p => [...p, 1]), ...l2.map(p => [...p, 2])]));
+}
+function averaged(){
+  const mini = (x, y) => tree([[[x, y], [x - 10, y + 14]], [[x, y], [x + 10, y + 14]]], [[x, y, 1], [x - 10, y + 14, 2], [x + 10, y + 14, 2]]);
+  return S(132, 60, mini(22, 4) + mini(22, 34) + `<path d="M36 12 C60 12 64 30 87 30 M36 44 C60 44 64 30 87 30" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>` +
+    `<circle cx="104" cy="30" r="17" fill="var(--w-soft)" stroke="currentColor" stroke-width="1.6"/><text x="104" y="34" text-anchor="middle" font-size="11.5" font-weight="600" fill="currentColor" font-family="var(--cond)">½+½</text>`);
+}
+function hurdleIcon(){
+  return S(132, 60, `<path d="M24 12l16 16-16 16-16-16z" fill="var(--w-soft)" stroke="currentColor" stroke-width="1.6"/><text x="24" y="32.5" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor" font-family="var(--cond)">1</text>` +
+    `<path d="M46 28h18M59 23l6 5-6 5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"/>` +
+    [10, 17, 26, 38].map((h, i) => `<rect x="${74 + i * 13}" y="${48 - h}" width="9" height="${h}" rx="1.5" fill="currentColor" opacity="${.45 + i * .18}"/>`).join('') +
+    `<line x1="72" x2="126" y1="48.5" y2="48.5" stroke="currentColor" stroke-width="1" opacity=".4"/><text x="99" y="59" text-anchor="middle" font-size="10.5" font-weight="600" fill="currentColor" font-family="var(--cond)">2</text>`);
+}
+const APPROACH = [
+  {id: 'lgbm', name: 'LightGBM Tweedie', role: 'The current NBA 3.1 model', base: true, icon: leafWise(false),
+    what: 'The current NBA 3.1 model: <span class="g" data-g="gbt">gradient-boosted trees</span> with a <span class="g" data-g="tweedie">Tweedie loss</span>.',
+    why: 'The strongest and fastest single model for tabular data of this size. It handles count targets with many zeros, its SHAP explanations are mature, and it is the model behind the feature selection already presented.',
+    setup: 'The reference point for every comparison, and the default production model.',
+    watch: 'It stays in production unless a challenger passes every check in chapter 8.',
+    explain: 'Exact SHAP values for each prediction.'},
+  {id: 'xgb', name: 'XGBoost Tweedie', role: 'A second opinion', icon: leafWise(true),
+    what: 'A second gradient-boosted tree library, also with a Tweedie loss.',
+    why: 'It finds splits and regularises differently from LightGBM, which makes it a genuine second opinion. It is also the natural partner for the averaged model.',
+    setup: 'Trees are grown leaf by leaf with the same maximum number of leaves as LightGBM, so the two are as comparable as the libraries allow. Settings that have no exact equivalent across the libraries are tuned rather than copied.',
+    explain: 'Exact SHAP values for each prediction.'},
+  {id: 'cat', name: 'CatBoost Tweedie', role: 'The most different design', icon: symmetric(),
+    what: 'A third gradient-boosted tree library. It builds symmetric trees, applying the same split at every node of a level, and uses a training scheme called ordered boosting.',
+    why: 'Its design differs most from LightGBM and XGBoost. That gives it a different view of the data, and it could add value to an average of models.',
+    setup: 'Comparable tree depth, with the same Tweedie loss. CatBoost is slower to train at this size, so the first run may use a sample of HCPs.',
+    explain: 'Exact SHAP values for each prediction.'},
+  {id: 'avg', name: 'Average of LightGBM and XGBoost', role: 'A steadier ranking', icon: averaged(),
+    what: 'The LightGBM and XGBoost models, trained separately, with their scores averaged.',
+    why: 'Averaging two strong models is the simplest way to get a steadier ranking, and it needs no extra training.',
+    setup: 'Scores are averaged on the model’s log scale. Equal weights by default; other weights are used only if they are chosen on c25–c26 and confirmed on c27–c28.',
+    watch: 'Two tree models on the same features often agree closely. If they already rank nearly the same HCPs at the top, the average adds little.',
+    explain: 'The same average of the two models’ SHAP values, so explanations stay exact.'},
+  {id: 'hurdle', name: 'Hurdle model', role: 'Whether, then how much', icon: hurdleIcon(),
+    what: 'Two models in sequence. <strong>Stage 1</strong> predicts the probability that an HCP writes any Kerendia NBRx in the month. <strong>Stage 2</strong> predicts how many NBRx the HCP writes in months when they write at least one.',
+    why: 'With only about 1.8% of HCP-months non-zero, a single model has to learn two different things at once: whether and how much. Separating them lets each stage specialise.',
+    setup: 'A LightGBM classifier for Stage 1 and a LightGBM count model for Stage 2, starting from the baseline’s settings.',
+    watch: 'For non-writers, the ranking is driven almost entirely by Stage 1, so any gain should show up mainly in new writers found.',
+    explain: 'A separate SHAP explanation for each stage: what makes an HCP likely to start writing, and what drives volume once they do.',
+    extra: true}
+];
+function hurdleExample(){
+  const hcp = (id, lab, p, v) => `<div class="hx-c"><div class="hcp-h"><span class="hcp-id">${id}</span><span class="hcp-p">${lab}</span></div>
+    <div class="hx-r"><span>Stage 1: likely to write</span><span class="tr"><i style="width:${p}%"></i></span><b>${p}%</b></div>
+    <div class="hx-r"><span>Stage 2: NBRx when writing</span><span class="tr"><i style="width:${v / 6 * 100}%"></i></span><b>${nf1.format(v)}</b></div>
+    <div class="hx-t"><span>Expected NBRx</span><b>${p / 100} × ${nf1.format(v)} = ${nf1.format(p / 100 * v)}</b></div></div>`;
+  return `<div class="cd-ex">
+    <div class="formula2" aria-label="Final expected NBRx equals the probability of writing times the expected NBRx when writing">
+      <div class="f2b"><span>Stage 1</span><b>Probability of writing</b></div><span class="f2o">×</span>
+      <div class="f2b"><span>Stage 2</span><b>Expected NBRx when writing</b></div><span class="f2o">=</span>
+      <div class="f2b on"><span>Final</span><b>Expected NBRx</b></div>
+    </div>
+    <div class="mph"><b>Same score, different story</b><span class="illus">Illustration</span></div>
+    <div class="hx">${hcp('A', 'Very likely to write, usually one NBRx', 60, 1)}${hcp('B', 'Unlikely to write, but writes many when they do', 10, 6)}</div>
+    <p class="note" style="margin-top:10px">A single model gives both HCPs the same 0.6. The hurdle model also shows why: HCP A is about likelihood, HCP B about volume.</p>
+  </div>`;
+}
+let curApp = 'lgbm';
+function renderApproach(){
+  $('lineup').innerHTML = APPROACH.map((a, i) => `<button class="cand" data-app="${a.id}" aria-pressed="${a.id === curApp}">
+    ${a.icon}<span class="cn">${String(i + 1).padStart(2, '0')}</span>${a.base ? '<span class="badge">Baseline</span>' : ''}<b>${esc(a.name)}</b><span class="r">${esc(a.role)}</span></button>`).join('');
+  const a = APPROACH.find(x => x.id === curApp);
+  const item = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
+  $('cd').innerHTML = `<div class="cd-h"><h3>${esc(a.name)}</h3><span>${esc(a.role)}</span></div>
+    <dl class="cd-grid">${item('What it is', a.what)}${item('Why it’s in the comparison', a.why)}${item(a.base ? 'Role' : 'Set-up', a.setup)}${item(a.id === 'hurdle' ? 'What to expect' : a.base ? 'The bar for change' : 'What to watch', a.watch)}${item('How it’s explained', a.explain)}</dl>
+    <p class="tun-link"><button class="linkbtn" data-open-tuning="${a.id}">Settings searched in Round B</button></p>
+    ${a.extra ? hurdleExample() : ''}`;
+  $('cd').querySelectorAll('.g[data-g]').forEach(el => { const d = DEF[el.dataset.g]; if (d) { el.setAttribute('data-tip', d[1]); el.tabIndex = 0; } });
+  $('lineup').querySelectorAll('[data-app]').forEach(b => b.addEventListener('click', () => {
+    curApp = b.dataset.app; renderApproach();
+    const nb = $('lineup').querySelector(`[data-app="${curApp}"]`); if (nb) nb.focus({preventScroll: true});
+  }));
+}
+renderApproach();
+
+/* ---------- 07 Noise explorer ---------- */
+// NBRx found, and HCPs with at least one NBRx, by the 2,200-feature list in the feature-list backtest.
+const NX = {
+  c27: {w: {nbrx: [5140, 6758, 7528, 7939], with: [2597, 3815, 4450, 4821]}, nw: {nbrx: [602, 873, 1042, 1199], with: [485, 712, 862, 993]}},
+  c28: {w: {nbrx: [5773, 7440, 8288, 8747], with: [2758, 4053, 4761, 5172]}, nw: {nbrx: [582, 855, 1060, 1193], with: [458, 688, 862, 979]}}
+};
+const KS = [5000, 10000, 15000, 20000];
+const nx = {m: 'c27', g: 'nw', k: 3, ms: 'nbrx', gain: 1};
+const NX_OPTS = {
+  m: [['c27', 'c27'], ['c28', 'c28']],
+  g: [['w', 'Existing writers'], ['nw', 'Non-writers']],
+  k: KS.map((k, i) => [i, 'Top ' + fmt(k)]),
+  ms: [['nbrx', 'NBRx found'], ['with', 'HCPs with NBRx']]
+};
+const NX_LBL = {m: 'Month', g: 'HCPs', k: 'Top K', ms: 'Measure'};
+function nxControls(){
+  document.querySelectorAll('[data-nx]').forEach(box => {
+    const key = box.dataset.nx;
+    box.innerHTML = `<span class="lbl">${NX_LBL[key]}</span>` + NX_OPTS[key].map(([v, t]) => {
+      const label = key === 'ms' && v === 'with' && nx.g === 'nw' ? 'New writers found' : t;
+      return `<button class="chip" data-v="${v}" aria-pressed="${String(nx[key]) === String(v)}">${esc(label)}</button>`;
+    }).join('');
+    box.querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+      nx[key] = key === 'k' ? +b.dataset.v : b.dataset.v; nxControls(); nxRender();
+    }));
+  });
+}
+function nxRender(){
+  const n = NX[nx.m][nx.g][nx.ms][nx.k], noise = 2 * Math.sqrt(n), d = n * nx.gain / 100, need = noise / n * 100;
+  const out = d > noise, K = fmt(KS[nx.k]), grp = nx.g === 'w' ? 'existing writers' : 'non-writers';
+  const what = nx.ms === 'nbrx' ? `wrote <b>${fmt(n)} NBRx</b>` : nx.g === 'nw' ? `included <b>${fmt(n)} new writers</b>` : `included <b>${fmt(n)} HCPs who wrote NBRx</b>`;
+  const unit = nx.ms === 'nbrx' ? 'NBRx' : nx.g === 'nw' ? 'new writers' : 'HCPs';
+  $('nx-gout').textContent = nf1.format(nx.gain) + '%';
+  $('nx-read').innerHTML = `In ${nx.m}, the top ${K} ${grp} ${what}. The noise band for a count this size is <b>±${fmt(noise)}</b>. A challenger finding ${nf1.format(nx.gain)}% more would add <b>${fmt(d)} ${unit}</b>.`;
+  $('nx-v').innerHTML = (out ? '<span class="vchip out">Beyond the noise</span><span>This gain could be told apart from chance.</span>' : '<span class="vchip in">Inside the noise</span><span>This gain cannot be told apart from chance.</span>') +
+    `<span>To clear the noise here, a challenger needs more than <b>${nf1.format(need)}%</b>.</span>`;
+  nxChart(n, noise, d, out);
+}
+function nxChart(n, noise, d, out){
+  const box = $('nx-chart'), W = Math.max(300, Math.round(box.clientWidth || 700)), H = 116, pad = 18;
+  const half = Math.max(noise * 1.55, d * 1.18, 1), x = v => pad + (v - (n - half)) / (2 * half) * (W - 2 * pad);
+  const top = 24, ax = 70, col = out ? 'var(--accent)' : 'var(--nw)', small = W < 520;
+  const L = x(n - noise), R = x(n + noise), C = x(n);
+  let s = `<rect x="${L}" y="${top}" width="${R - L}" height="${ax - top}" fill="var(--line-2)"/>`;
+  s += `<line x1="${pad}" x2="${W - pad}" y1="${ax + .5}" y2="${ax + .5}" stroke="var(--line)"/>`;
+  [[L, '−' + fmt(noise)], [R, '+' + fmt(noise)]].forEach(([px, t]) => {
+    s += `<line x1="${px}" x2="${px}" y1="${top}" y2="${ax + 5}" stroke="var(--ink-3)" stroke-dasharray="3 3"/>`;
+    s += `<text x="${px}" y="${ax + 19}" text-anchor="middle" font-size="12" fill="var(--ink-3)" font-family="var(--cond)">${t}</text>`;
+  });
+  if (C - L > 70) s += `<text x="${(L + C) / 2}" y="${top + 16}" text-anchor="middle" font-size="12" fill="var(--ink-2)" font-family="var(--cond)">${small ? 'Noise' : 'Noise band'}</text>`;
+  s += `<line x1="${C}" x2="${C}" y1="16" y2="${ax}" stroke="var(--ink)" stroke-width="2"/>`;
+  s += `<text x="${C}" y="11" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)" font-family="var(--sans)">Baseline ${fmt(n)}</text>`;
+  const cx = x(n + d), cy = 47;
+  s += `<line x1="${cx}" x2="${cx}" y1="${cy + 9}" y2="${ax}" stroke="${col}" stroke-width="1.2" stroke-dasharray="2 2" opacity=".8"/>`;
+  s += `<path d="M${cx} ${cy - 9} l9 9 -9 9 -9 -9z" fill="${col}" stroke="var(--surface)" stroke-width="1.5"/>`;
+  const lx = Math.min(Math.max(cx, 62), W - 62);
+  s += `<text x="${lx}" y="${H - 4}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)" font-family="var(--sans)">Challenger +${fmt(d)}</text>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Number line: the baseline count with its noise band of plus or minus ${fmt(noise)}, and the challenger at plus ${fmt(d)}">${s}</svg>`;
+}
+nxControls(); nxRender();
+$('nx-gain').addEventListener('input', e => { nx.gain = +e.target.value; nxRender(); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(nxRender, 120); });
+
+/* ---------- 07 Scorecard template ---------- */
+(function(){
+  const cols = ['LightGBM<br>(baseline)', 'XGBoost', 'CatBoost', 'Average', 'Hurdle'];
+  const rows = [
+    ['NBRx found in the top K', 'Existing writers and non-writers, each K'],
+    ['HCPs with NBRx / new writers found', 'Existing writers and non-writers, each K'],
+    ['Top-5% overlap with the baseline', 'Writers and non-writers'],
+    ['Poisson deviance', 'All HCPs, existing writers, non-writers'],
+    ['Forecast / actual', 'All HCPs, existing writers, non-writers'],
+    ['Training and scoring time', '']
+  ];
+  $('tpl').innerHTML = `<thead><tr><th scope="col" style="text-align:left">Measure, per test month</th>${cols.map((c, i) => `<th scope="col"${i === 0 ? ' class="b"' : ''}>${c}</th>`).join('')}</tr></thead><tbody>` +
+    rows.map(([r, sub], ri) => `<tr><th scope="row">${r}${sub ? `<small>${sub}</small>` : ''}</th>${cols.map((c, i) => `<td${i === 0 ? ' class="b"' : ''}>${ri === 2 && i === 0 ? 'Reference' : '–'}</td>`).join('')}</tr>`).join('') + '</tbody>';
+})();
+
+/* ---------- 08 Gates ---------- */
+const GATES = [
+  {h: 'Better beyond the noise', p: 'Finds more NBRx or new writers than the baseline by more than the noise band, in both test months, for non-writers: the group that matters most. The resampled confidence interval must also exclude zero.'},
+  {h: 'Changes the list', p: 'Its top 5% overlaps the baseline’s top 5% by 95% or less. Above 95%, reps would see essentially the same HCPs, so there is no operational benefit.'},
+  {h: 'Beats the best single model', p: 'For the average and the hurdle model only: each goes to production only if it beats the best single model beyond the noise. The hurdle model reuses LightGBM components, so it is cheap to adopt if it wins.'}
+];
+const SCEN = [
+  {id: 'small', t: 'A small gain', d: 'A challenger finds 1% more NBRx among non-writers in both test months.',
+    s: ['fail'], w: ['1% sits well inside the noise band, so it cannot be told apart from chance.'], out: 'keep'},
+  {id: 'one', t: 'A gain in one month only', d: 'A challenger clears the noise band in one test month but not in the other.',
+    s: ['fail'], w: ['It has to clear the noise band in both test months.'], out: 'keep'},
+  {id: 'same', t: 'A clear gain, the same list', d: 'A challenger clears the noise band in both test months, but 97% of its top 5% are also in the baseline’s top 5%.',
+    s: ['pass', 'fail'], w: ['Beyond the noise in both test months.', '97% overlap: reps would see essentially the same HCPs.'], out: 'keep'},
+  {id: 'new', t: 'A clear gain, a different list', d: 'A single model clears the noise band in both test months, and 88% of its top 5% are also in the baseline’s top 5%.',
+    s: ['pass', 'pass', 'skip'], w: ['Beyond the noise in both test months.', '88% overlap: reps would see a different list.', 'Not needed: this check applies only to the average and the hurdle model.'], out: 'replace'}
+];
+const GS_LBL = {pass: 'Passes', fail: 'Fails', skip: 'Not needed', off: 'Not reached'};
+let scen = null;
+function renderGates(){
+  const sc = SCEN.find(x => x.id === scen);
+  $('scen-btns').innerHTML = SCEN.map(x => `<button class="chip" data-sc="${x.id}" aria-pressed="${x.id === scen}">${esc(x.t)}</button>`).join('');
+  $('scen-d').textContent = sc ? sc.d : 'Select a scenario to follow it through the checks.';
+  $('gates').innerHTML = GATES.map((g, i) => {
+    const state = sc ? (sc.s[i] || 'off') : '';
+    return (i ? `<div class="glink" aria-hidden="true"><span></span><em>Yes</em></div>` : '') +
+      `<div class="gate ${state}"><span class="gn">${i + 1}</span><div><h3>${g.h}</h3><p>${g.p}</p><p class="gw">${sc && sc.w[i] ? esc(sc.w[i]) : ''}</p></div><span class="gs">${state ? GS_LBL[state] : ''}</span></div>`;
+  }).join('');
+  $('gends').classList.toggle('dim', !!sc);
+  $('gends').querySelectorAll('.gend').forEach(e => e.classList.toggle('on', !!sc && e.dataset.out === sc.out));
+  $('scen-btns').querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => {
+    scen = scen === b.dataset.sc ? null : b.dataset.sc; renderGates();
+    const nb = $('scen-btns').querySelector(`[data-sc="${b.dataset.sc}"]`); if (nb) nb.focus({preventScroll: true});
+  }));
+}
+renderGates();
+
+/* ---------- Technical details: tuned settings per approach ---------- */
+const tunBtns = [...document.querySelectorAll('[data-tun]')];
+function showTun(id){
+  tunBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tun === id)));
+  document.querySelectorAll('[data-tunp]').forEach(p => { p.hidden = p.dataset.tunp !== id; });
+}
+tunBtns.forEach(b => b.addEventListener('click', () => showTun(b.dataset.tun)));
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-open-tuning]'); if (!b) return;
+  showTun(b.dataset.openTuning);
+  const d = document.querySelector('details.tech'); d.open = true;
+  requestAnimationFrame(() => $('tuning').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'}));
+});
+
+/* ---------- Chapter rail and keyboard ---------- */
+const CH = [...document.querySelectorAll('.mchap')].map(s => [s.id, s.querySelector('h2').textContent]);
+const RAIL_T = {'m-question': 'The question', 'm-best': 'What “best” means', 'm-data': 'Data and features', 'm-months': 'Training and test months',
+  'm-five': 'The five approaches', 'm-race': 'A fair race', 'm-noise': 'Better, or just noise?', 'm-decide': 'How we decide', 'm-next': 'Watch-points and plan'};
+$('rail').innerHTML = CH.map(([id, t], i) => `<li><button data-mch="${id}" aria-current="${i === 0}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${esc(RAIL_T[id] || t)}</button></li>`).join('');
+const railBtns = [...document.querySelectorAll('[data-mch]')];
+let curCh = CH[0][0], lockUntil = 0;
+function setCur(id){
+  curCh = id;
+  railBtns.forEach(b => b.setAttribute('aria-current', String(b.dataset.mch === id)));
+  const b = railBtns.find(x => x.dataset.mch === id);
+  if (b && window.innerWidth <= 900) { const ol = b.closest('ol'); ol.scrollTo({left: b.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth'}); }
+}
+function jump(id){ setCur(id); lockUntil = Date.now() + 900; const el = $(id); if (el) el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block: 'start'}); }
+railBtns.forEach(b => b.addEventListener('click', () => jump(b.dataset.mch)));
+window.addEventListener('scroll', () => {
+  if (Date.now() < lockUntil) return;
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) setCur(CH[CH.length - 1][0]);
+}, {passive: true});
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => {
+    if (Date.now() < lockUntil) return;
+    es.forEach(en => { if (en.isIntersecting) setCur(en.target.id); });
+  }, {rootMargin: '-90px 0px -65% 0px'});
+  document.querySelectorAll('.mchap').forEach(s => io.observe(s));
+}
+
+/* ---------- Full screen ---------- */
+const FS_ICON = {on: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+  off: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2v4H2M10 2v4h4M14 10h-4v4M2 10h4v4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>'};
+const fsRoot = document.documentElement;
+const fsCan = () => !!((fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let presenting = false;
+function fsSync(){
+  const on = isFs() || presenting;
+  document.body.classList.toggle('present', on);
+  const b = $('fs-btn');
+  b.innerHTML = (on ? FS_ICON.off : FS_ICON.on) + `<span>${on ? 'Exit full screen' : 'Full screen'}</span>`;
+  b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Exit full screen (Esc)' : 'Full screen (F)';
+  requestAnimationFrame(nxRender);
+}
+async function fsToggle(){
+  if (isFs()) { try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {} return; }
+  if (presenting) { presenting = false; fsSync(); return; }
+  if (fsCan()) { try { await (fsRoot.requestFullscreen ? fsRoot.requestFullscreen() : fsRoot.webkitRequestFullscreen()); return; } catch (e) {} }
+  presenting = true; fsSync();
+}
+$('fs-btn').addEventListener('click', fsToggle);
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { presenting = false; fsSync(); }));
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const el = e.target, typing = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  if (typing) return;
+  if (e.key === 'f' || e.key === 'F') { e.preventDefault(); fsToggle(); }
+  else if (e.key === 'Escape' && presenting && !isFs()) { presenting = false; fsSync(); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const i = CH.findIndex(c => c[0] === curCh), j = Math.min(CH.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1)));
+    if (j !== i) { e.preventDefault(); jump(CH[j][0]); }
+  }
+});
+fsSync();
+})();
+</script>
+</body>
+</html>

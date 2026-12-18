@@ -1,6 +1,6 @@
 # F2F call optimization: NBA 3.0 vs NBA 3.1 (before and after)
 
-*Folder:* `NBA 3.1 - Dev/12_F2F_Optimization` (3.1) — copied from `NBA 3.0 Ops - Pipeline/04_F2F_Optimization` (3.0, Archive not copied).
+*Folder:* `NBA 3.1 - Dev/12_Optimization_Shared` (3.1; renamed from `12_F2F_Optimization` on 17 Dec 2026) — copied from `NBA 3.0 Ops - Pipeline/04_F2F_Optimization` (3.0, Archive not copied).
 *Written:* 7 Dec 2026. *Status:* all 10 notebooks built and tested end to end on the 1,000-doctor test model for C27 and C28 (see "Test runs" at the end). Not yet run on the real 3.1 model.
 
 ## What the optimization does (unchanged idea)

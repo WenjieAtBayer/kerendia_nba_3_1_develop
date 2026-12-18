@@ -90,7 +90,7 @@ The optimizer can only pick well if the model "feels" the email. Here it barely 
 | --- | --- |
 | Job | HQ email optimization, job 484870218088653 (same 20 tasks and cluster as the F2F job 76904572586914) |
 | Job run | 135006168654050, 16 Dec 2026, all 20 tasks SUCCESS after two repairs (see "Fixes") |
-| Notebooks | The F2F notebooks in `12_F2F_Optimization`, with job parameter `CHANNEL = hq_email` and `SCENARIO_CALLS = 0,1,3,6` |
+| Notebooks | The shared notebooks in `12_Optimization_Shared` (named `12_F2F_Optimization` at run time), with job parameter `CHANNEL = hq_email` and `SCENARIO_CALLS = 0,1,3,6` |
 | Model | `lgb_tweedie/round_B/model_files/` (LightGBM Tweedie, Round B, 2,262 features, MLflow run 3f2934e4eefc4170b4844db39e97d010) under `.../combined_2026_12_11_new38_prod/modelling/iteration_5_2238/` |
 | Doctor data (FEATURE_DATA) | `iteration_5_2238/model_data/kerendia_nba_3_1_hcp_model_data` |
 | Cohorts | C27 (prediction month Sep 2026) and C28 (prediction month Oct 2026) |

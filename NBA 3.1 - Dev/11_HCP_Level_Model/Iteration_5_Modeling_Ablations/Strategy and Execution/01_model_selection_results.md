@@ -292,7 +292,7 @@ Source: `OUT/scorecard/round_B/metrics/scorecard_long_round_B.csv` and `OUT/scor
 
 ### 4.4 Recommendation
 
-**Keep tuned LightGBM Round B** (`OUT/lgb_tweedie/round_B/model_files/`, MLflow run 3f2934e4eefc4170b4844db39e97d010) as the initial model. Round C is not better beyond the noise, takes about 3 times longer to build, and leans more on months since launch. The F2F call plan already uses Round B (`12_F2F_Optimization/F2F_results_lgb_tweedie_round_B_c27_c28.md`).
+**Keep tuned LightGBM Round B** (`OUT/lgb_tweedie/round_B/model_files/`, MLflow run 3f2934e4eefc4170b4844db39e97d010) as the initial model. Round C is not better beyond the noise, takes about 3 times longer to build, and leans more on months since launch. The F2F call plan already uses Round B (`12_Optimization_Shared/F2F_results_lgb_tweedie_round_B_c27_c28.md`).
 
 ## 5. Open points
 

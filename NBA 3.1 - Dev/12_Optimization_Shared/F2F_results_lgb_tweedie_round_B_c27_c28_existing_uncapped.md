@@ -3,7 +3,7 @@
 *Written:* 16 Dec 2026. This document extends `F2F_results_lgb_tweedie_round_B_c27_c28.md` (same run, same model). It adds:
 
 * an **existing-writer grid with actual NBRx and no 35-per-territory cap**, covering all existing writers from the optimizer: the fixed top 5K plus the optimizer HCPs, with 0, 1 or 2 recommended calls;
-* new-writer results for 0 and 1+ recommended calls, split into reactivated and brand-new writers, with the same metrics (04_04 rerun on 17 Dec 2026);
+* new-writer results for 0 and 1+ recommended calls, split into reactivated and brand-new writers, with the same metrics (04_04 rerun on 16 Dec 2026);
 * a step-by-step HCP funnel.
 
 ## Run and definitions
@@ -11,7 +11,7 @@
 | Item | Value |
 | --- | --- |
 | Job / run | Job 76904572586914, run 888022452853836 (original run, 15 Dec 2026, all 20 tasks SUCCESS) |
-| Rerun | Repair 975818317417606 (16 Dec 2026): only `c27_03_03` (task run 870192474413970) and `c28_03_03` (task run 1018578135320734), both SUCCESS, with the original job parameters. An earlier repair (787727051417446) used the job's default `RUN_NAME`, failed on a missing input path and wrote nothing. Repair 33508846954485 (17 Dec 2026): only `c27_04_04` (task run 870430365356219) and `c28_04_04` (task run 337506608719545), both SUCCESS, with the original job parameters. |
+| Rerun | Repair 975818317417606 (16 Dec 2026): only `c27_03_03` (task run 870192474413970) and `c28_03_03` (task run 1018578135320734), both SUCCESS, with the original job parameters. An earlier repair (787727051417446) used the job's default `RUN_NAME`, failed on a missing input path and wrote nothing. Repair 33508846954485 (16 Dec 2026): only `c27_04_04` (task run 870430365356219) and `c28_04_04` (task run 337506608719545), both SUCCESS, with the original job parameters. |
 | Notebook change | `03_03_capped_existing_writer_alerts`, new cell 4. The capped list and `existing_writer_alerts_summary` are unchanged; this was checked by row counts and NBRx totals before and after. `04_04_call_metric_backtesting_new_writer`, new cell 3 (`call_metric_backtest_new_writers_by_calls`). The earlier `call_metric_backtest_new_writers` grid is unchanged. |
 | Model | LightGBM Tweedie, Round B (`iteration_5_2238/lgb_tweedie/round_B/model_files/`) |
 | Cohorts | C27: prediction month Sep 2026, lookback Aug 2025-Jul 2026. C28: prediction month Oct 2026, lookback Sep 2025-Aug 2026 |
@@ -87,9 +87,34 @@ Group 2 includes the **fixed top 5K** HCPs, because they all have 1 recommended 
 
 **Writer-type columns for existing writers.** In C27 every existing writer also has Rx-table NBRx in the lookback, so `PREDICTED_NEW_WRITER` = 0 and the new / reactivated / brand-new rates are empty (null). In C28, 100 HCPs flagged as existing writers by the model's target table have no Rx-table NBRx in the lookback. They count as predicted (reactivated) new writers, and 9 of them wrote. This is the known Rx-table vs target-table difference, not a pipeline error.
 
+### A note on call fill (why the optimizer does not use all 40 calls per territory)
+
+*Added 17 Dec 2026, after the NBA 3.0 rerun with the same settings (`13_F2F_Optimization_NBA_3_0/f2f_optimization_results_nba_3_0.md`, moved there and renamed on 17 Dec 2026).*
+
+`EW_TERR_CALL_LIMIT` = 40 is an **upper limit, not a target**. The optimizer (`00_optimizer_library`, `run_f2f_optimization`) picks one scenario (0, 1 or 2 calls) per HCP to **maximise total predicted NBRx** (`PRED_VALUE`). So an HCP only gets a call when the model predicts that call adds NBRx. The 15,000 budget is applied per territory bucket (one or two territories each), so it never limits anything. The only limits that matter are 40 calls per territory and 2 calls per HCP.
+
+With the Round B model, most HCPs show no predicted gain from a call, so many territories stay below 40. Source: `OUT/<cohort>/other_counterfactual_hcp_df_only_existing_writers` (the optimizer input, one row per HCP x territory x scenario) and `nbrx_results_after_optimization_w_pred_value_only_existing_writers`.
+
+| Optimizer HCPs (HCP x territory) | C27 | C28 |
+| --- | --- | --- |
+| HCP x territory rows | 22,744 | 23,497 |
+| 1st call raises predicted NBRx | 8,240 (36%) | 8,492 (36%) |
+| 1st call changes nothing (prediction identical) | 9,287 (41%) | 9,738 (41%) |
+| 1st call lowers predicted NBRx | 5,217 (23%) | 5,267 (22%) |
+| 2nd call raises predicted NBRx | 5,096 (22%) | 5,218 (22%) |
+| Average gain of a 1st call, where positive | 0.0014 NBRx | 0.0014 NBRx |
+| Optimizer calls given (maximum 467 x 40 = 18,680) | 16,932 | 17,046 |
+| Territories at the limit of 40 / below it | 301 / 166 | 310 / 157 |
+| Calls short of the limit | 1,748 | 1,634 |
+| Calls given to HCPs whose 1st call has zero gain | 6,212 | 6,110 |
+
+* **The model is often insensitive to calls.** For about 41% of optimizer HCPs, Round B predicts the same NBRx for 0 and 1 call. For about 75% (17,094 / 17,760 rows) it predicts the same NBRx for 1 and 2 calls. A tree model gives the same value whenever the call feature does not move the HCP across a split. The positive gains are also small (0.0014 NBRx on average).
+* **Ties are filled arbitrarily.** A call with zero gain neither helps nor hurts the objective, so GLPK is free to include or leave out those HCPs. About 6,100-6,200 of the 3.1 optimizer calls (36-37%) go to such HCPs. Part of the 3.1 call count, and of the Group 1 / Group 2 split, is therefore not driven by the model.
+* **Comparison with NBA 3.0, same settings.** For the 3.0 model, a 1st call raises predicted NBRx for 98% of optimizer HCPs (a 2nd call for 97%), with no ties and an average gain of 0.020. The optimizer fills 448 / 449 of the 467 territories to 40. The remaining 18-19 territories are small. In C27, 18 of the 19 have fewer than 20 optimizer HCPs, so at 2 calls each they cannot reach 40. This is why 3.0 gives 18,503 / 18,516 optimizer calls against 16,932 / 17,046 here: about 1,500 more with the same parameters. Compare the two models on NBRx per call, not on total calls.
+
 ## 2. New writers (0 and 1+ recommended calls, by writer type)
 
-Source: `OUT/<cohort>/call_metric_backtest_new_writers_by_calls` (04_04 cell 3, added 17 Dec 2026). Population: new-writer candidates after the optimizer with no Kerendia NBRx in the lookback in the V7 Rx table (36,994 HCPs in C27, 37,979 in C28). One row per BH_ID; an HCP in several territories is counted once. **Reactivated** = Kerendia claim at any time up to the end of the lookback; **brand new** = never. Reactivated + brand new = All in every row. "HCPs who Wrote Kerendia" = started writing (NBRx > 0 in the prediction month).
+Source: `OUT/<cohort>/call_metric_backtest_new_writers_by_calls` (04_04 cell 3, added 16 Dec 2026). Population: new-writer candidates after the optimizer with no Kerendia NBRx in the lookback in the V7 Rx table (36,994 HCPs in C27, 37,979 in C28). One row per BH_ID; an HCP in several territories is counted once. **Reactivated** = Kerendia claim at any time up to the end of the lookback; **brand new** = never. Reactivated + brand new = All in every row. "HCPs who Wrote Kerendia" = started writing (NBRx > 0 in the prediction month).
 
 ### C27
 

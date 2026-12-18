@@ -1,106 +1,327 @@
-# Speaker program plan with NBA 3.1 and the best_v1 rules (C27 and C28)
+# Speaker program plan backtest with actual NBRx, full new plan best_v1 (C27 and C28)
 
-*Written:* 17 Dec 2026. Technical details are at the end, in "Details for the team". The comparison with NBA 3.0 is in `14_Speaker_Programs_Optimization_NBA_3_0/speaker_programs_optimization_comparison_nba_3_0_vs_3_1.md`.
+*Written:* 17 Dec 2026, layout aligned with `f2f_optimization_results.md` on 18 Dec 2026. Results of the **full new plan** (`OPT_SUFFIX` = best_v1) for the Speaker program channel: fixed top 10,000 rows, optimizer picks 20% of the other existing writers and 20% of new-writer candidates, national budget, no territory limit. Section 3 compares with the 16 Dec plan (same model, NBA 3.0 rules). The comparison with NBA 3.0 is in `14_Speaker_Programs_Optimization_NBA_3_0/speaker_programs_optimization_comparison_nba_3_0_vs_3_1.md`.
 
-We built the speaker program plan (invite a doctor: 0 or 1) with the NBA 3.1 model for two past months, September (C27) and October (C28) 2026, and then checked what the doctors really wrote and whether they really attended a program. The rules are the ones we chose for F2F (best_v1) where they apply to this channel: the top 10,000 existing-writer rows are fixed on the list, and the optimizer picks 20% of the other doctors (national budget, no territory limit, as in NBA 3.0).
-
-## In short
-
-* **The list picks doctors who write more.** Existing writers on the list wrote 28% (Sep) and 35% (Oct) of the time, against 5-6% for doctors not on it. New doctors on the list started writing about 4x as often as those not on it (5.3% vs 1.2% in Sep).
-* **The list holds most of the prescriptions:** 89% of existing-writer NBRx and 54-56% of new-writer NBRx come from doctors on the list.
-* **We still cannot tell if programs help.** Only 21-64 doctors on each list really attended a program. That is too few to judge.
-* **The model hardly reacts to speaker programs** (see the 16 Dec file), so the plan mostly picks doctors who would write anyway.
-
-## 1. Doctors who already prescribe Kerendia (existing writers)
-
-| Group | Cohort | Doctors | Wrote | Conversion | NBRx |
-| --- | --- | --- | --- | --- | --- |
-| Fixed top group | C27 | 9,579 | 3,345 | 34.92% | 5,743 |
-|  | C28 | 9,564 | 4,102 | 42.89% | 7,963 |
-| Picked by the optimizer | C27 | 3,474 | 335 | 9.64% | 402 |
-|  | C28 | 3,626 | 510 | 14.07% | 601 |
-| Not picked | C27 | 13,900 | 663 | 4.77% | 726 |
-|  | C28 | 14,505 | 897 | 6.18% | 1,041 |
-| All existing writers | C27 | 26,953 | 4,343 | 16.11% | 6,871 |
-|  | C28 | 27,695 | 5,509 | 19.89% | 9,605 |
-
-| Metric | C27 | C28 |
-| --- | --- | --- |
-| Doctors on the list (fixed + picked) | 13,053 | 13,190 |
-| Recommended invitations | 13,474 | 13,626 |
-| Doctors on the list who wrote | 3,680 | 4,612 |
-| Conversion on the list | 28.19% | 34.97% |
-| **NBRx of doctors on the list** | 6,145 | 8,564 |
-| NBRx per recommended invitation | 0.456 | 0.629 |
-| Share of all existing-writer NBRx on the list | 89.43% | 89.16% |
-
-**Did attending help?** (attended = attended a Kerendia speaker program in the prediction month)
-
-| Group | Cohort | Doctors | Wrote | Conversion |
-| --- | --- | --- | --- | --- |
-| On the list, attended | C27 | 22 | 13 | 59.09% |
-|  | C28 | 64 | 28 | 43.75% |
-| On the list, did not attend | C27 | 13,031 | 3,667 | 28.14% |
-|  | C28 | 13,126 | 4,584 | 34.92% |
-| Not on the list, attended | C27 | 7 | 2 | 28.57% |
-|  | C28 | 31 | 1 | 3.23% |
-| Not on the list, did not attend | C27 | 13,893 | 661 | 4.76% |
-|  | C28 | 14,474 | 896 | 6.19% |
-
-The groups of attending doctors are tiny (7 to 64 doctors): one doctor more or less moves the rate by 2 to 14 points. The usual test (on the list, did not attend minus not on the list, attended) gives -0.43 points in Sep and +31.70 in Oct, which only shows how unstable such small groups are.
-
-## 2. Doctors who do not prescribe Kerendia yet (new writers)
-
-| Metric | C27 | C28 |
-| --- | --- | --- |
-| New-writer candidates (grid) | 66,107 | 69,067 |
-| Recommended invitations | 13,252 | 13,816 |
-| Doctors on the list | 13,181 | 13,811 |
-| **Doctors on the list who started writing** | 696 | 852 |
-| Conversion on the list | 5.28% | 6.17% |
-| Conversion not on the list | 1.23% | 1.36% |
-| NBRx of doctors on the list | 828 | 1,060 |
-| NBRx per recommended invitation | 0.062 | 0.077 |
-| Share of all new-writer NBRx on the list | 53.87% | 56.05% |
-| Reactivated doctors on the list (conversion) | 7,505 (5.36%) | 8,000 (6.64%) |
-| Brand-new doctors on the list (conversion) | 5,676 (5.18%) | 5,811 (5.52%) |
-
-| Group | Cohort | Doctors | Wrote | Conversion |
-| --- | --- | --- | --- | --- |
-| On the list, attended | C27 | 21 | 5 | 23.81% |
-|  | C28 | 50 | 5 | 10.00% |
-| On the list, did not attend | C27 | 13,160 | 691 | 5.25% |
-|  | C28 | 13,761 | 847 | 6.16% |
-| Not on the list, attended | C27 | 46 | 2 | 4.35% |
-|  | C28 | 77 | 2 | 2.60% |
-| Not on the list, did not attend | C27 | 52,880 | 648 | 1.23% |
-|  | C28 | 55,179 | 748 | 1.36% |
-
-Test (on the list, did not attend minus not on the list, attended): +0.90 points in Sep, +3.56 in Oct. Positive, but again based on 46 / 77 attending doctors.
-
-## 3. What it means
-
-* **The plan ranks doctors well:** doctors on the list write far more often than those not on it, for both existing and new writers.
-* **It does not show that programs work:** with so few attendees, a monthly backtest cannot measure the effect of the program itself.
-* **Most of the list is the fixed top 10,000**, which brings 5,743 / 7,963 of the 6,145 / 8,564 NBRx on the list. The optimizer adds 3,474 / 3,626 doctors who write at 10-14%.
-
-## Details for the team
+## Run and definitions
 
 | Item | Value |
 | --- | --- |
-| Job / run | Job 995194408809754, run 143295590056987 (17 Dec 2026, 20:00-20:06 UTC, 14 tasks SUCCESS, steps 03_01-04_04 only; 6 tasks disabled) |
-| Steps 01-02 | Not rerun. The 02 output `counterfactuals_w_hcp_value` was copied from the 16 Dec run 402411861519820 (`.../iteration_5_2238/lgb_tweedie_round_B/<cohort>/`), same rows (589,452 per cohort) |
+| Job / run | Job 995194408809754, run 143295590056987 (17 Dec 2026, 20:00-20:06 UTC, 14 tasks SUCCESS) |
+| Steps | 03_01-04_04 only. The 02 output `counterfactuals_w_hcp_value` was copied from the 16 Dec run 402411861519820 (same 589,452 rows per cohort) |
 | Model | LightGBM Tweedie Round B, MLflow run 3f2934e4eefc4170b4844db39e97d010 (`iteration_5_2238/lgb_tweedie/round_B/model_files/`) |
-| Settings | `CHANNEL` speaker, `SCENARIO_CALLS` 0,1, `TOP_FIXED_EXISTING_WRITERS` 10000, `OPT_SUFFIX` best_v1; national budget int(0.2 x doctors) for the other existing writers and for new writers; no territory limit; new-writer threshold 0.01 |
-| Actual NBRx | `PHCDW.PHCDW_DSAA.KERENDIA_LAAD_BASED_LRX_V7`, prediction month |
-| Attendance | Kerendia speaker programs with ATND = ATTENDED in the prediction month, `CPH_DB_PROD.ANALYTICS_V2.ANLT_BASE_FACT_EVNT_PRSNL_PROM` (475 doctors in Sep, 720 in Oct nationally) |
-| Outputs ("OUT") | `/Volumes/ph-com-ai-us-prod-catalog-2553213839599380/kerendia_nba_3/kerendia_nba_3_1_volume/hcp_level_model/dev_pipeline/notebook_output/combined_2026_12_11_new38_prod/speaker_programs_optimization/iteration_5_2238/lgb_tweedie_round_B_best_v1/<c27/c28>/` |
+| Settings | `CHANNEL` speaker, scenarios 0/1, `OPT_SUFFIX` best_v1, `TOP_FIXED_EXISTING_WRITERS` 10000; national budget int(0.2 x doctors) for the other existing writers and for new writers; no territory limit; new-writer threshold 0.01 |
+| Cohorts | C27: prediction month Sep 2026, lookback Aug 2025-Jul 2026. C28: prediction month Oct 2026, lookback Sep 2025-Aug 2026 |
+| Actual NBRx | Kerendia Rx table `PHCDW.PHCDW_DSAA.KERENDIA_LAAD_BASED_LRX_V7` (weekly), summed over the prediction month |
+| Attended | Attended a Kerendia speaker program in the prediction month (`CPH_DB_PROD.ANALYTICS_V2.ANLT_BASE_FACT_EVNT_PRSNL_PROM`, ATND = ATTENDED; 475 doctors in Sep, 720 in Oct nationally). Shown as `CALL_FLAG` = Called (attended) / Not Called |
+| Outputs | `.../combined_2026_12_11_new38_prod/speaker_programs_optimization/iteration_5_2238/lgb_tweedie_round_B_best_v1/<c27/c28>/` ("OUT"). Tables used: `call_metric_backtest_existing_writers`, `call_metric_backtest_new_writers_by_calls`, and the optimizer outputs for the funnel |
 
-**Sources:** section 1 from `OUT/<cohort>/call_metric_backtest_existing_writers` (High = fixed group, Medium = optimizer; `TOTAL_F2F` holds the invitation 0/1, `CALL_FLAG` Called = attended); invitations = sum of `TOTAL_F2F` in `nbrx_results_after_optimization_w_pred_value_only_existing_writers`. Section 2 from `call_metric_backtest_new_writers_by_calls` and `nbrx_results_after_optimization_w_pred_value_only_new_writers`.
+**Grid columns** are the same as in the F2F results files (`HCPS`, `HCPS_WITH_NBRX`, `ACTUAL_NBRX`, `AVG_NBRX`, `CONVERSION_RATE`, writer-type columns, `COHORT_ID`). One row per `PRESCRIBER_CATEGORY` (High = **fixed top 10K**, Medium = optimizer) x `TOTAL_F2F` (here the number of recommended invitations: 0 / 1) x `CALL_FLAG` (Called = attended). HCP level = BH_ID; a doctor in several territories takes its highest recommendation.
 
-**Checks run (17 Dec 2026)**
+"Wrote" below = Kerendia NBRx > 0 in the prediction month. NBRx per HCP = Total Actual NBRx / Total HCPs; Conversion Rate = HCPs who Wrote / Total HCPs.
 
-* Fixed rows = 10,000 (9,579 / 9,564 doctors). Optimizer picks = exactly 20% of the other existing writers (3,474 of 17,374; 3,626 of 18,131) and of the new-writer candidates (13,252 of 66,256; 13,816 of 69,078).
-* Every doctor gets at most 1 invitation. Fixed + picked + not picked = all existing writers (e.g. 9,579 + 3,474 + 13,900 = 26,953).
-* The new-writer grid has slightly fewer doctors than the optimizer output (66,107 vs 66,256; 69,067 vs 69,078), as in F2F; not investigated.
-* The older file `Speaker_programs_results_lgb_tweedie_round_B_c27_c28.md` (16 Dec) is the same model with the NBA 3.0 rules (top 5,000); it explains why the model barely reacts to programs.
+## 1. Existing writers (uncapped)
+
+Source: `OUT/<cohort>/call_metric_backtest_existing_writers`. Group 1 = 0 recommended invitations; Group 2 = 1 or more recommended invitations, which includes the fixed top 10K (1 invitation each).
+
+### C27
+
+**Group 1: Recommended Invitations = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| ATTENDED | 7 | 2 | 2 | 0.286 | 28.57% |
+| NOT ATTENDED | 13,893 | 661 | 724 | 0.052 | 4.76% |
+| **Total** | **13,900** | **663** | **726** | **0.052** | **4.77%** |
+
+**Group 2: Recommended Invitations > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| ATTENDED | 22 | 13 | 42 | 1.909 | 59.09% |
+| NOT ATTENDED | 13,031 | 3,667 | 6,103 | 0.468 | 28.14% |
+| **Total** | **13,053** | **3,680** | **6,145** | **0.471** | **28.19%** |
+
+### C28
+
+**Group 1: Recommended Invitations = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| ATTENDED | 31 | 1 | 2 | 0.065 | 3.23% |
+| NOT ATTENDED | 14,474 | 896 | 1,039 | 0.072 | 6.19% |
+| **Total** | **14,505** | **897** | **1,041** | **0.072** | **6.18%** |
+
+**Group 2: Recommended Invitations > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| ATTENDED | 64 | 28 | 46 | 0.719 | 43.75% |
+| NOT ATTENDED | 13,126 | 4,584 | 8,518 | 0.649 | 34.92% |
+| **Total** | **13,190** | **4,612** | **8,564** | **0.649** | **34.97%** |
+
+### A note on Group 2
+
+Group 2 includes the **fixed top 10K** doctors (9,579 BH_IDs in C27, 9,564 in C28; 10,000 HCP x territory rows each). They convert at 34.92% (C27) and 42.89% (C28) and write 84% / 83% of all existing-writer NBRx (5,743 of 6,871; 7,963 of 9,605). Group 2 for **optimizer doctors only** (fixed top 10K removed):
+
+**How the doctor counts below are worked out.** Group 2 doctors minus the fixed top 10K, separately for attended and not attended. C27: 22 - 20 = 2 attended and 13,031 - 9,559 = 3,472 not attended. C28: 64 - 48 = 16 attended and 13,126 - 9,516 = 3,610 not attended. Writers and NBRx are taken away in the same way.
+
+| Cohort | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| C27 | ATTENDED | 2 | 1 | 1 | 0.500 | 50.00% |
+| C27 | NOT ATTENDED | 3,472 | 334 | 401 | 0.115 | 9.62% |
+| C28 | ATTENDED | 16 | 7 | 8 | 0.500 | 43.75% |
+| C28 | NOT ATTENDED | 3,610 | 503 | 593 | 0.164 | 13.93% |
+
+**Writer-type columns for existing writers.** In C27 `PREDICTED_NEW_WRITER` = 0 everywhere; in C28 the same 100 doctors flagged as existing writers by the target table have no Rx-table NBRx in the lookback and count as predicted (reactivated) new writers, 9 of whom wrote (as in F2F).
+
+## 2. New writers (0 and 1+ recommended invitations, by writer type)
+
+Source: `OUT/<cohort>/call_metric_backtest_new_writers_by_calls`. Population: new-writer candidates after the optimizer minus those with Rx-table NBRx in the lookback: 66,107 (C27) / 69,067 (C28). Group 2 = the 20% picked by the optimizer (1 invitation each). One row per BH_ID. **Reactivated** = Kerendia claim at any time up to the end of the lookback; **brand new** = never.
+
+### C27
+
+**Group 1: Recommended Invitations = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | ATTENDED | 46 | 2 | 2 | 0.043 | 4.35% |
+| All new writers | NOT ATTENDED | 52,880 | 648 | 707 | 0.013 | 1.23% |
+| **All new writers** | **Total** | **52,926** | **650** | **709** | **0.013** | **1.23%** |
+| Reactivated | ATTENDED | 11 | 1 | 1 | 0.091 | 9.09% |
+| Reactivated | NOT ATTENDED | 18,683 | 254 | 270 | 0.014 | 1.36% |
+| **Reactivated** | **Total** | **18,694** | **255** | **271** | **0.014** | **1.36%** |
+| Brand new | ATTENDED | 35 | 1 | 1 | 0.029 | 2.86% |
+| Brand new | NOT ATTENDED | 34,197 | 394 | 437 | 0.013 | 1.15% |
+| **Brand new** | **Total** | **34,232** | **395** | **438** | **0.013** | **1.15%** |
+
+**Group 2: Recommended Invitations > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | ATTENDED | 21 | 5 | 9 | 0.429 | 23.81% |
+| All new writers | NOT ATTENDED | 13,160 | 691 | 819 | 0.062 | 5.25% |
+| **All new writers** | **Total** | **13,181** | **696** | **828** | **0.063** | **5.28%** |
+| Reactivated | ATTENDED | 13 | 3 | 3 | 0.231 | 23.08% |
+| Reactivated | NOT ATTENDED | 7,492 | 399 | 462 | 0.062 | 5.33% |
+| **Reactivated** | **Total** | **7,505** | **402** | **465** | **0.062** | **5.36%** |
+| Brand new | ATTENDED | 8 | 2 | 6 | 0.750 | 25.00% |
+| Brand new | NOT ATTENDED | 5,668 | 292 | 357 | 0.063 | 5.15% |
+| **Brand new** | **Total** | **5,676** | **294** | **363** | **0.064** | **5.18%** |
+
+### C28
+
+**Group 1: Recommended Invitations = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | ATTENDED | 77 | 2 | 2 | 0.026 | 2.60% |
+| All new writers | NOT ATTENDED | 55,179 | 748 | 829 | 0.015 | 1.36% |
+| **All new writers** | **Total** | **55,256** | **750** | **831** | **0.015** | **1.36%** |
+| Reactivated | ATTENDED | 19 | 1 | 1 | 0.053 | 5.26% |
+| Reactivated | NOT ATTENDED | 19,166 | 301 | 328 | 0.017 | 1.57% |
+| **Reactivated** | **Total** | **19,185** | **302** | **329** | **0.017** | **1.57%** |
+| Brand new | ATTENDED | 58 | 1 | 1 | 0.017 | 1.72% |
+| Brand new | NOT ATTENDED | 36,013 | 447 | 501 | 0.014 | 1.24% |
+| **Brand new** | **Total** | **36,071** | **448** | **502** | **0.014** | **1.24%** |
+
+**Group 2: Recommended Invitations > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | ATTENDED | 50 | 5 | 6 | 0.120 | 10.00% |
+| All new writers | NOT ATTENDED | 13,761 | 847 | 1,054 | 0.077 | 6.16% |
+| **All new writers** | **Total** | **13,811** | **852** | **1,060** | **0.077** | **6.17%** |
+| Reactivated | ATTENDED | 22 | 4 | 4 | 0.182 | 18.18% |
+| Reactivated | NOT ATTENDED | 7,978 | 527 | 625 | 0.078 | 6.61% |
+| **Reactivated** | **Total** | **8,000** | **531** | **629** | **0.079** | **6.64%** |
+| Brand new | ATTENDED | 28 | 1 | 2 | 0.071 | 3.57% |
+| Brand new | NOT ATTENDED | 5,783 | 320 | 429 | 0.074 | 5.53% |
+| **Brand new** | **Total** | **5,811** | **321** | **431** | **0.074** | **5.52%** |
+
+**Notes on the new-writer tables**
+
+* Attended vs not attended: in Group 2, attended doctors convert at 23.81% vs 5.25% in C27 and 10.00% vs 6.16% in C28. In Group 1: 4.35% vs 1.23% and 2.60% vs 1.36%.
+
+## 3. Comparison with the earlier results (today's plan vs new plan best_v1)
+
+Today's plan = the NBA 3.0 rules, run on the NBA 3.1 model on 16 Dec 2026. Earlier = `Speaker_programs_results_lgb_tweedie_round_B_c27_c28.md` (same NBA 3.1 model, NBA 3.0 rules: fixed top 5,000 rows, optimizer picks 20% of the other existing writers and 20% of new-writer candidates, national budget, no territory limit). Latest = this file (fixed top 10,000 rows, optimizer picks 20% of the other existing writers and 20% of new-writer candidates, national budget, no territory limit). Both use the same model, the same doctor populations and the same actual NBRx, so the differences come only from the selection rules. Change = latest - earlier. C27 = September, C28 = October.
+
+### 3.1 Existing writers
+
+**a) Plan size and invitations**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Fixed at 1 invitation (BH_ID) | C27 | 4,763 | 9,579 | +4,816 |
+|  | C28 | 4,759 | 9,564 | +4,805 |
+| Optimizer limit | C27 / C28 | 20% national | 20% national | |
+| Recommended invitations | C27 | 9,438 | 13,474 | +4,036 (+42.8%) |
+|  | C28 | 9,587 | 13,626 | +4,039 (+42.1%) |
+| Doctors with 1+ invitations (Group 2) | C27 | 9,201 | 13,053 | +3,852 |
+|  | C28 | 9,346 | 13,190 | +3,844 |
+
+**b) Results of the recommended doctors (Group 2)**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Doctors who wrote | C27 | 3,155 | 3,680 | +525 (+16.6%) |
+|  | C28 | 3,919 | 4,612 | +693 (+17.7%) |
+| **Total Actual NBRx** | C27 | 5,479 | 6,145 | +666 (+12.2%) |
+|  | C28 | 7,689 | 8,564 | +875 (+11.4%) |
+| Conversion Rate | C27 | 34.29% | 28.19% | -6.10 pts |
+|  | C28 | 41.93% | 34.97% | -6.97 pts |
+| **NBRx per recommended invitation** | C27 | 0.581 | 0.456 | -0.124 |
+|  | C28 | 0.802 | 0.629 | -0.174 |
+| Group 1 NBRx (share of existing-writer NBRx) | C27 | 1,392 (20.3%) | 726 (10.6%) | -666 |
+|  | C28 | 1,916 (19.9%) | 1,041 (10.8%) | -875 |
+
+**c) The test: recommended vs attended**
+
+| Group | Cohort | Doctors (earlier / latest) | Conversion (earlier / latest) | NBRx per HCP (earlier / latest) |
+| --- | --- | --- | --- | --- |
+| Recommended, attended | C27 | 20 / 22 | 60.00% / 59.09% | 2.050 / 1.909 |
+|  | C28 | 49 / 64 | 46.94% / 43.75% | 0.837 / 0.719 |
+| Recommended, not attended | C27 | 9,181 / 13,031 | 34.23% / 28.14% | 0.592 / 0.468 |
+|  | C28 | 9,297 / 13,126 | 41.91% / 34.92% | 0.823 / 0.649 |
+| Not recommended, attended | C27 | 9 / 7 | 33.33% / 28.57% | 0.333 / 0.286 |
+|  | C28 | 46 / 31 | 13.04% / 3.23% | 0.152 / 0.065 |
+| Not recommended, not attended | C27 | 17,743 / 13,893 | 6.68% / 4.76% | 0.078 / 0.052 |
+|  | C28 | 18,303 / 14,474 | 8.65% / 6.19% | 0.104 / 0.072 |
+
+| Test: recommended not attended minus not recommended attended | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Conversion difference | C27 | +0.90 pts (passes) | -0.43 pts (fails) | -1.33 pts |
+|  | C28 | +28.86 pts (passes) | +31.70 pts (passes) | +2.83 pts |
+
+**d) Optimizer doctors (fixed group removed) and capped list**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Optimizer doctors with 1+ invitations, attended (conv.) | C27 | 8 (50.00%) | 2 (50.00%) | -6 |
+|  | C28 | 18 (27.78%) | 16 (43.75%) | -2 |
+| Optimizer doctors with 1+ invitations, not attended (conv.) | C27 | 4,430 (18.22%) | 3,472 (9.62%) | -958 |
+|  | C28 | 4,569 (25.65%) | 3,610 (13.93%) | -959 |
+| Optimizer doctors writing rate, 0 / 1 invitations | C27 | 6.7% / 18.3% | 4.8% / 9.6% | |
+|  | C28 | 8.7% / 25.7% | 6.2% / 14.1% | |
+| Capped list (top 35 per territory): doctors / NBRx | C27 | 8,335 / 5,286 | 10,887 / 5,738 | +2,552 / +452 |
+|  | C28 | 8,424 / 7,358 | 10,936 / 7,949 | +2,512 / +591 |
+
+**What it means**
+
+* **Doubling the fixed group adds about 4,000 invitations (+42%) and +666 / +875 NBRx (+11-12%)**, but NBRx per invitation falls (0.581 to 0.456; 0.802 to 0.629), because the extra doctors write less than the first 5,000.
+* **The NBRx gain equals the NBRx that left Group 1** (666 / 875).
+* **The test cannot be read:** only 7-64 doctors in each attended group, so the result jumps between -0.43 and +31.70 points.
+* **The optimizer doctors are now a weaker group** (9.6% / 14.1% writing rate, earlier 18.3% / 25.7%), because the strongest of them moved into the fixed group.
+
+### 3.2 New writers
+
+**a) Plan size and results of the recommended doctors (Group 2)**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Selection rule | C27 / C28 | Optimizer, 20% national | Optimizer, 20% national | |
+| Recommended invitations | C27 | 13,252 | 13,252 | +0 (+0.0%) |
+|  | C28 | 13,816 | 13,816 | +0 (+0.0%) |
+| Doctors with 1+ invitations (grid) | C27 | 13,181 | 13,181 | +0 (+0.0%) |
+|  | C28 | 13,811 | 13,811 | +0 (+0.0%) |
+| **Doctors who wrote** | C27 | 696 | 696 | +0 (+0.0%) |
+|  | C28 | 852 | 852 | +0 (+0.0%) |
+| Total Actual NBRx | C27 | 828 | 828 | +0 (+0.0%) |
+|  | C28 | 1,060 | 1,060 | +0 (+0.0%) |
+| Conversion Rate | C27 | 5.28% | 5.28% | +0.00 pts |
+|  | C28 | 6.17% | 6.17% | +0.00 pts |
+| NBRx per recommended invitation | C27 | 0.062 | 0.062 | +0.000 |
+|  | C28 | 0.077 | 0.077 | +0.000 |
+
+**b) The test: recommended vs attended**
+
+| Group | Cohort | Doctors (earlier / latest) | Conversion (earlier / latest) | NBRx per HCP (earlier / latest) |
+| --- | --- | --- | --- | --- |
+| Recommended, attended | C27 | 21 / 21 | 23.81% / 23.81% | 0.429 / 0.429 |
+|  | C28 | 50 / 50 | 10.00% / 10.00% | 0.120 / 0.120 |
+| Recommended, not attended | C27 | 13,160 / 13,160 | 5.25% / 5.25% | 0.062 / 0.062 |
+|  | C28 | 13,761 / 13,761 | 6.16% / 6.16% | 0.077 / 0.077 |
+| Not recommended, attended | C27 | 46 / 46 | 4.35% / 4.35% | 0.043 / 0.043 |
+|  | C28 | 77 / 77 | 2.60% / 2.60% | 0.026 / 0.026 |
+| Not recommended, not attended | C27 | 52,880 / 52,880 | 1.23% / 1.23% | 0.013 / 0.013 |
+|  | C28 | 55,179 / 55,179 | 1.36% / 1.36% | 0.015 / 0.015 |
+
+| Test: recommended not attended minus not recommended attended | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Conversion difference | C27 | +0.90 pts (passes) | +0.90 pts (passes) | +0.00 pts |
+|  | C28 | +3.56 pts (passes) | +3.56 pts (passes) | +0.00 pts |
+
+**c) Writer type on the list (Group 2)**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Reactivated share (doctors) | C27 | 57% | 57% | +0 pts |
+|  | C28 | 58% | 58% | +0 pts |
+| Conversion, reactivated vs brand new | C27 | 5.36% vs 5.18% | 5.36% vs 5.18% | |
+|  | C28 | 6.64% vs 5.52% | 6.64% vs 5.52% | |
+
+**What it means**
+
+* **No change:** the new-writer rule (optimizer, 20% national) is the same in both runs, so the list and every number are identical.
+* On the list, doctors start writing about 4x as often as off it (5.28% vs 1.23% in C27; 6.17% vs 1.36% in C28).
+
+### 3.3 Full plan (existing + new writers, Group 2)
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Doctors on the plan | C27 | 22,382 | 26,234 | +3,852 (+17.2%) |
+|  | C28 | 23,157 | 27,001 | +3,844 (+16.6%) |
+| Recommended invitations | C27 | 22,690 | 26,726 | +4,036 (+17.8%) |
+|  | C28 | 23,403 | 27,442 | +4,039 (+17.3%) |
+| Doctors on the plan who wrote | C27 | 3,851 | 4,376 | +525 (+13.6%) |
+|  | C28 | 4,771 | 5,464 | +693 (+14.5%) |
+| NBRx of doctors on the plan | C27 | 6,307 | 6,973 | +666 (+10.6%) |
+|  | C28 | 8,749 | 9,624 | +875 (+10.0%) |
+
+All extra invitations (+4,036 / +4,039) go to existing writers, because the new-writer list does not change. The extra NBRx (+666 / +875) all comes from existing writers.
+
+## 4. HCP funnel, start to end
+
+Counts are distinct doctors (PROVIDER_ID) unless marked BH_ID. Each step reconciles with the one before it.
+
+| # | Stage (notebook) | C27 | C28 | Dropped here and why |
+| --- | --- | --- | --- | --- |
+| 1 | NBA 3.1 universe, model data (`FEATURE_DATA`) | 294,726 | 294,726 | |
+| 2-3 | Speaker program scenarios, 2 per doctor (01), and predicted NBRx + HCP value (02) | 294,726 (589,452 rows) | 294,726 (589,452 rows) | 0 |
+| 4 | Split by `IS_EXISTING_WRITER` | Existing 29,471 / New 265,255 | Existing 30,354 / New 264,372 | Split, no drop |
+| **Existing writers** | | | | |
+| E1 | Territory alignment (03_01) | 29,162 | 29,975 | 309 / 379 dropped: no territory (`existing_writers_terr_alignment_not_found`) |
+| E2 | Core pharma roster (03_01) | 26,954 (26,953 BH_ID), 467 territories | 27,696 (27,695 BH_ID), 467 territories | 2,208 / 2,279 dropped: all territories off roster |
+| E3 | **Fixed top 10K at 1 invitation** (top 10,000 rows by predicted NBRx) | **9,579 BH_ID (10,000 rows)** | **9,564 BH_ID (10,000 rows)** | Split. Rows > doctors because some doctors have several territories |
+| E4 | Optimizer input (rest) | 17,374 | 18,131 | Split, 9,579 + 17,374 = 26,953 |
+| E5 | After the optimizer (03_02) | 26,953 BH_ID: 0 invitations 13,900, 1 invitation 13,053; 13,474 invitations | 27,695: 0 invitations 14,505, 1 invitation 13,190; 13,626 invitations | 0 |
+| E6 | Uncapped grid (`call_metric_backtest_existing_writers`) | 26,953 | 27,695 | 0 |
+| E6' | For reference: capped list (top 35 per territory) | 10,887 (11,114 rows, 5,738 NBRx) | 10,936 (11,161 rows, 7,949 NBRx) | Not used here |
+| **New writers** | | | | |
+| N1 | Any scenario predicts > 0.01 NBRx (04_01) | 74,309 | 77,332 | 190,946 / 187,040 below the threshold (business rule) |
+| N2 | Territory alignment (04_01) | 73,075 | 76,100 | 1,234 / 1,232 dropped: no territory |
+| N3 | Core pharma roster (04_01) | 66,264 (66,256 BH_ID), 467 territories | 69,084 (69,078 BH_ID), 467 territories | 6,811 / 7,016 dropped: all territories off roster |
+| N4 | Optimizer picks 20% of candidates (national budget, no territory limit) (04_02) | 66,256 BH_ID: 0 invitations 53,004, 1 invitation 13,252 (13,252 invitations) | 69,078: 0 invitations 55,262, 1 invitation 13,816 (13,816 invitations) | 0 |
+| N6 | New-writer grid, 1+ invitations | 13,181 | 13,811 | 71 / 5 dropped: Rx-table NBRx in the lookback |
+| N6' | New-writer grid, 0 invitations | 52,926 | 55,256 | 78 / 6 dropped, same reason |
+
+## 5. Insights (latest run)
+
+* **The fixed top 10K drive the existing-writer result.** They are 36% / 35% of existing writers but write 84% / 83% of existing-writer NBRx (5,743 of 6,871; 7,963 of 9,605). Their conversion rate is 34.92% / 42.89%.
+* **Optimizer doctors by recommended invitations (0 / 1):** writing rate 4.8% / 9.6% (C27) and 6.2% / 14.1% (C28).
+* **Existing-writer test** (recommended not attended minus not recommended attended): -0.43 / +31.70 points. The attended groups are tiny (a few dozen doctors), so this test cannot be read for speaker programs.
+* **0-invitation existing writers:** 663 / 897 of them wrote, 726 / 1,041 NBRx (10.6% / 10.8% of existing-writer NBRx).
+* **New writers:** Group 2 converts at 5.28% / 6.17% against 1.23% / 1.36% for Group 1, and writes 54% / 56% of all new-writer NBRx. Test: +0.90 / +3.56 points (passes).
+* **Reactivated vs brand new on the list:** 5.36% vs 5.18% (C27), 6.64% vs 5.52% (C28). Small cells, read with care.
+* **C28 is higher than C27 in almost every cell**, as in F2F, partly because the Rx table gives more NBRx in October.
+* **Caution:** the results show which doctors on the plan write, not that the invitations caused it.
+
+## 6. Checks run
+
+* Sum of `HCPS` in the existing-writer grid = distinct BH_IDs after the optimizer (26,953 / 27,695).
+* High Prescriber rows only have 1 recommended invitation, and their doctors = the fixed group (9,579 / 9,564 BH_IDs, 10,000 rows each).
+* E3 + E4 = E2 (9,579 + 17,374 = 26,953; 9,564 + 18,131 = 27,695).
+* Optimizer picks = exactly 20% of the other existing writers (3,474 of 17,374; 3,626 of 18,131) and of the new-writer candidates (13,252 of 66,256; 13,816 of 69,078); every doctor gets at most 1 invitation.
+* New-writer grid = optimizer output minus the 149 / 11 candidates with Rx-table NBRx in the lookback (66,256 - 149 = 66,107; 69,078 - 11 = 69,067), the same rule as in F2F.
+* New-writer grid: reactivated + brand new = All in every row.
+* All tables in this file were recomputed from the OUT tables on 18 Dec 2026.

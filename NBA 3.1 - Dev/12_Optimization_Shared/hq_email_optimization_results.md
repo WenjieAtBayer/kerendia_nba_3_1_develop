@@ -1,109 +1,328 @@
-# HQ email plan with NBA 3.1 and the best_v1 rules (C27 and C28)
+# HQ email plan backtest with actual NBRx, full new plan best_v1 (C27 and C28)
 
-*Written:* 17 Dec 2026. Technical details are at the end, in "Details for the team". The comparison with NBA 3.0 is in `15_HQ_Email_Optimization_NBA_3_0/hq_email_optimization_comparison_nba_3_0_vs_3_1.md`.
+*Written:* 17 Dec 2026, layout aligned with `f2f_optimization_results.md` on 18 Dec 2026. Results of the **full new plan** (`OPT_SUFFIX` = best_v1) for the HQ email channel: fixed top 10,000 rows at 1 email, up to 28 optimizer emails per territory for existing writers; top 11 per territory by predicted NBRx, 1 email each, for new writers. Section 3 compares with the 16 Dec plan (same model, NBA 3.0 rules). The comparison with NBA 3.0 is in `15_HQ_Email_Optimization_NBA_3_0/hq_email_optimization_comparison_nba_3_0_vs_3_1.md`.
 
-We built the HQ email plan (0, 1, 3 or 6 emails per doctor in the month) with the NBA 3.1 model for two past months, September (C27) and October (C28) 2026, and then checked what the doctors really wrote and whether they really got an HQ email. The rules are the F2F best_v1 rules: the top 10,000 existing-writer rows fixed at 1 email, up to 28 optimizer emails per territory for the other existing writers, and for new writers the top 11 doctors per territory by predicted NBRx, 1 email each.
-
-## In short
-
-* **The list picks doctors who write more.** Existing writers on the list wrote 21% (Sep) and 25% (Oct) of the time; new doctors on the list started writing at 8.2% / 9.8%, against 2.2% / 2.7% for those not on it.
-* **The new-writer list passes the test:** doctors on the list who got no email still started writing more often (8.00% / 9.82%) than doctors off the list who got one (2.17% / 2.77%). The existing-writer list passes it too.
-* **The optimizer adds little for existing writers.** The doctors it picks (beyond the fixed top 10,000) write at 6.0% / 7.7%, almost the same as those it leaves out (5.5% / 7.6%).
-* **Caution:** this shows which doctors write, not that the emails caused it. Many doctors get HQ emails anyway (72,197 emails were sent in Sep, 76,970 in Oct).
-
-## 1. Doctors who already prescribe Kerendia (existing writers)
-
-| Group | Cohort | Doctors | Wrote | Conversion | NBRx |
-| --- | --- | --- | --- | --- | --- |
-| Fixed top group | C27 | 9,590 | 3,343 | 34.86% | 5,730 |
-|  | C28 | 9,570 | 4,119 | 43.04% | 7,977 |
-| Picked by the optimizer | C27 | 9,397 | 566 | 6.02% | 647 |
-|  | C28 | 9,587 | 739 | 7.71% | 865 |
-| Not picked | C27 | 7,966 | 434 | 5.45% | 494 |
-|  | C28 | 8,538 | 651 | 7.62% | 763 |
-| All existing writers | C27 | 26,953 | 4,343 | 16.11% | 6,871 |
-|  | C28 | 27,695 | 5,509 | 19.89% | 9,605 |
-
-| Metric | C27 | C28 |
-| --- | --- | --- |
-| Doctors on the list (fixed + picked) | 18,987 | 19,157 |
-| Recommended emails | 22,728 | 22,731 |
-| Doctors on the list who wrote | 3,909 | 4,858 |
-| Conversion on the list | 20.59% | 25.36% |
-| **NBRx of doctors on the list** | 6,377 | 8,842 |
-| NBRx per recommended email | 0.281 | 0.389 |
-| Share of all existing-writer NBRx on the list | 92.81% | 92.06% |
-
-Emails per optimizer doctor: 8,111 / 8,376 doctors get 1, 1,088 / 1,025 get 3, 198 / 186 get 6 (C27 / C28).
-
-**The test: on the list vs emailed** (emailed = got at least one HQ email in the prediction month)
-
-| Group | Cohort | Doctors | Wrote | Conversion |
-| --- | --- | --- | --- | --- |
-| On the list, emailed | C27 | 8,392 | 1,948 | 23.21% |
-|  | C28 | 10,458 | 2,864 | 27.39% |
-| On the list, not emailed | C27 | 10,595 | 1,961 | 18.51% |
-|  | C28 | 8,699 | 1,994 | 22.92% |
-| Not on the list, emailed | C27 | 4,272 | 267 | 6.25% |
-|  | C28 | 5,817 | 471 | 8.10% |
-| Not on the list, not emailed | C27 | 3,694 | 167 | 4.52% |
-|  | C28 | 2,721 | 180 | 6.62% |
-
-Test (on the list, not emailed minus not on the list, emailed): +12.26 points in Sep, +14.83 in Oct. Passes.
-
-## 2. Doctors who do not prescribe Kerendia yet (new writers)
-
-| Metric | C27 | C28 |
-| --- | --- | --- |
-| New-writer candidates (grid) | 36,531 | 37,506 |
-| Recommended emails | 5,137 | 5,137 |
-| Doctors on the list | 5,026 | 5,063 |
-| **Doctors on the list who started writing** | 414 | 495 |
-| Conversion on the list | 8.24% | 9.78% |
-| Conversion not on the list | 2.23% | 2.68% |
-| NBRx of doctors on the list | 501 | 614 |
-| NBRx per recommended email | 0.098 | 0.120 |
-| Share of all new-writer NBRx on the list | 38.81% | 37.46% |
-| Reactivated doctors on the list (conversion) | 3,258 (8.16%) | 3,368 (9.89%) |
-| Brand-new doctors on the list (conversion) | 1,768 (8.37%) | 1,695 (9.56%) |
-
-| Group | Cohort | Doctors | Wrote | Conversion |
-| --- | --- | --- | --- | --- |
-| On the list, emailed | C27 | 2,165 | 185 | 8.55% |
-|  | C28 | 2,681 | 261 | 9.74% |
-| On the list, not emailed | C27 | 2,861 | 229 | 8.00% |
-|  | C28 | 2,382 | 234 | 9.82% |
-| Not on the list, emailed | C27 | 12,645 | 275 | 2.17% |
-|  | C28 | 15,360 | 426 | 2.77% |
-| Not on the list, not emailed | C27 | 18,860 | 426 | 2.26% |
-|  | C28 | 17,083 | 444 | 2.60% |
-
-Test (on the list, not emailed minus not on the list, emailed): +5.83 points in Sep, +7.05 in Oct. Passes.
-
-## 3. What it means
-
-* **The plan ranks doctors well**, mainly through the fixed top 10,000 (5,730 / 7,977 of the 6,377 / 8,842 NBRx on the existing-writer list) and the new-writer list.
-* **Getting an email or not makes little difference within the list** for new writers (8.55% vs 8.00% in Sep; 9.74% vs 9.82% in Oct), which fits a model that ranks doctors by how likely they are to write, not by how much the email adds.
-* **The new-writer list is almost the same as the F2F new-writer list:** both take the top 11 per territory by predicted NBRx, and 5,075 / 5,073 of the 5,137 doctor x territory picks are the same (99%). Why the other 1% differ was not checked.
-
-## Details for the team
+## Run and definitions
 
 | Item | Value |
 | --- | --- |
-| Job / run | Job 484870218088653, run 664565266035964 (17 Dec 2026, 20:00-20:09 UTC, 14 tasks SUCCESS, steps 03_01-04_04 only; 6 tasks disabled) |
-| Steps 01-02 | Not rerun. The 02 output `counterfactuals_w_hcp_value` was copied from the 16 Dec run 135006168654050 (`.../iteration_5_2238/lgb_tweedie_round_B/<cohort>/`), same rows (1,178,904 per cohort) |
-| Model | LightGBM Tweedie Round B, MLflow run 3f2934e4eefc4170b4844db39e97d010 |
-| Settings | `CHANNEL` hq_email, scenarios 0/1/3/6, `TOP_FIXED_EXISTING_WRITERS` 10000, `OPT_SUFFIX` best_v1, `EW_TERR_CALL_LIMIT` 28, `NW_SELECTION` top_pred, `NW_TERR_CALL_LIMIT` 11, `NW_CALL_BUDGET` 10000 |
-| Actual NBRx | `PHCDW.PHCDW_DSAA.KERENDIA_LAAD_BASED_LRX_V7`, prediction month |
-| Emails in the backtest | HQ emails sent in the prediction month (same source as `HQ_email_results_lgb_tweedie_round_B_c27_c28.md`, 16 Dec) |
-| Outputs ("OUT") | `/Volumes/ph-com-ai-us-prod-catalog-2553213839599380/kerendia_nba_3/kerendia_nba_3_1_volume/hcp_level_model/dev_pipeline/notebook_output/combined_2026_12_11_new38_prod/hq_email_optimization/iteration_5_2238/lgb_tweedie_round_B_best_v1/<c27/c28>/` |
+| Job / run | Job 484870218088653, run 664565266035964 (17 Dec 2026, 20:00-20:09 UTC, 14 tasks SUCCESS) |
+| Steps | 03_01-04_04 only. The 02 output `counterfactuals_w_hcp_value` was copied from the 16 Dec run 135006168654050 (same 1,178,904 rows per cohort) |
+| Model | LightGBM Tweedie Round B, MLflow run 3f2934e4eefc4170b4844db39e97d010 (`iteration_5_2238/lgb_tweedie/round_B/model_files/`) |
+| Settings | `CHANNEL` hq_email, scenarios 0/1/3/6, `OPT_SUFFIX` best_v1, `TOP_FIXED_EXISTING_WRITERS` 10000, `EW_TERR_CALL_LIMIT` 28, `NW_SELECTION` top_pred, `NW_TERR_CALL_LIMIT` 11, `NW_CALL_BUDGET` 10000 |
+| Cohorts | C27: prediction month Sep 2026, lookback Aug 2025-Jul 2026. C28: prediction month Oct 2026, lookback Sep 2025-Aug 2026 |
+| Actual NBRx | Kerendia Rx table `PHCDW.PHCDW_DSAA.KERENDIA_LAAD_BASED_LRX_V7` (weekly), summed over the prediction month |
+| Emailed | Got at least one HQ email in the prediction month (same source as `HQ_email_results_lgb_tweedie_round_B_c27_c28.md`; 72,197 emails sent in Sep, 76,970 in Oct). Shown as `CALL_FLAG` = Called (emailed) / Not Called |
+| Outputs | `.../combined_2026_12_11_new38_prod/hq_email_optimization/iteration_5_2238/lgb_tweedie_round_B_best_v1/<c27/c28>/` ("OUT"). Tables used: `call_metric_backtest_existing_writers`, `call_metric_backtest_new_writers_by_calls`, and the optimizer outputs for the funnel |
 
-**Sources:** section 1 from `OUT/<cohort>/call_metric_backtest_existing_writers` (High = fixed group, Medium = optimizer; `TOTAL_F2F` holds the number of emails, `CALL_FLAG` Called = emailed); emails = sum of `TOTAL_F2F` in `nbrx_results_after_optimization_w_pred_value_only_existing_writers`. Section 2 from `call_metric_backtest_new_writers_by_calls` and `nbrx_results_after_optimization_w_pred_value_only_new_writers`.
+**Grid columns** are the same as in the F2F results files (`HCPS`, `HCPS_WITH_NBRX`, `ACTUAL_NBRX`, `AVG_NBRX`, `CONVERSION_RATE`, writer-type columns, `COHORT_ID`). One row per `PRESCRIBER_CATEGORY` (High = **fixed top 10K**, Medium = optimizer) x `TOTAL_F2F` (here the number of recommended emails: 0 / 1 / 3 / 6) x `CALL_FLAG` (Called = emailed). HCP level = BH_ID; a doctor in several territories takes its highest recommendation.
 
-**Checks run (17 Dec 2026)**
+"Wrote" below = Kerendia NBRx > 0 in the prediction month. NBRx per HCP = Total Actual NBRx / Total HCPs; Conversion Rate = HCPs who Wrote / Total HCPs.
 
-* Fixed + picked + not picked = all existing writers (e.g. 9,590 + 9,397 + 7,966 = 26,953). Existing writers = 26,953 / 27,695, the same as F2F 3.1.
-* Fixed rows = 10,000 with exactly 1 email each; optimizer doctors get at most 6. New-writer emails = 5,137 in both months, at most 11 per territory (467 territories).
-* New-writer picks overlap with F2F 3.1 best_v1: 5,075 (C27) / 5,073 (C28) of 5,137 doctor x territory rows.
-* The new-writer grid has fewer doctors than the optimizer output (36,531 vs 36,659; 37,506 vs 37,514), as in F2F; not investigated.
-* The older file `HQ_email_results_lgb_tweedie_round_B_c27_c28.md` (16 Dec) is the same model with the NBA 3.0 rules.
+## 1. Existing writers (uncapped)
+
+Source: `OUT/<cohort>/call_metric_backtest_existing_writers`. Group 1 = 0 recommended emails; Group 2 = 1 or more recommended emails, which includes the fixed top 10K (1 email each).
+
+### C27
+
+**Group 1: Recommended Emails = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| EMAILED | 4,272 | 267 | 303 | 0.071 | 6.25% |
+| NOT EMAILED | 3,694 | 167 | 191 | 0.052 | 4.52% |
+| **Total** | **7,966** | **434** | **494** | **0.062** | **5.45%** |
+
+**Group 2: Recommended Emails > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| EMAILED | 8,392 | 1,948 | 3,231 | 0.385 | 23.21% |
+| NOT EMAILED | 10,595 | 1,961 | 3,146 | 0.297 | 18.51% |
+| **Total** | **18,987** | **3,909** | **6,377** | **0.336** | **20.59%** |
+
+### C28
+
+**Group 1: Recommended Emails = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| EMAILED | 5,817 | 471 | 555 | 0.095 | 8.10% |
+| NOT EMAILED | 2,721 | 180 | 208 | 0.076 | 6.62% |
+| **Total** | **8,538** | **651** | **763** | **0.089** | **7.62%** |
+
+**Group 2: Recommended Emails > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| EMAILED | 10,458 | 2,864 | 5,423 | 0.519 | 27.39% |
+| NOT EMAILED | 8,699 | 1,994 | 3,419 | 0.393 | 22.92% |
+| **Total** | **19,157** | **4,858** | **8,842** | **0.462** | **25.36%** |
+
+### A note on Group 2
+
+Group 2 includes the **fixed top 10K** doctors (9,590 BH_IDs in C27, 9,570 in C28; 10,000 HCP x territory rows each). They convert at 34.86% (C27) and 43.04% (C28) and write 83% / 83% of all existing-writer NBRx (5,730 of 6,871; 7,977 of 9,605). Group 2 for **optimizer doctors only** (fixed top 10K removed):
+
+**How the doctor counts below are worked out.** Group 2 doctors minus the fixed top 10K, separately for emailed and not emailed. C27: 8,392 - 4,985 = 3,407 emailed and 10,595 - 4,605 = 5,990 not emailed. C28: 10,458 - 5,836 = 4,622 emailed and 8,699 - 3,734 = 4,965 not emailed. Writers and NBRx are taken away in the same way.
+
+| Cohort | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| C27 | EMAILED | 3,407 | 219 | 252 | 0.074 | 6.43% |
+| C27 | NOT EMAILED | 5,990 | 347 | 395 | 0.066 | 5.79% |
+| C28 | EMAILED | 4,622 | 331 | 388 | 0.084 | 7.16% |
+| C28 | NOT EMAILED | 4,965 | 408 | 477 | 0.096 | 8.22% |
+
+**Writer-type columns for existing writers.** In C27 `PREDICTED_NEW_WRITER` = 0 everywhere; in C28 the same 100 doctors flagged as existing writers by the target table have no Rx-table NBRx in the lookback and count as predicted (reactivated) new writers, 9 of whom wrote (as in F2F).
+
+## 2. New writers (0 and 1+ recommended emails, by writer type)
+
+Source: `OUT/<cohort>/call_metric_backtest_new_writers_by_calls`. Population: 36,531 (C27) / 37,506 (C28) new-writer candidates after the optimizer, without the doctors who have Kerendia NBRx in the lookback in the V7 Rx table (same rule as F2F). Group 2 = the top 11 doctors per territory by predicted NBRx (1 email each). One row per BH_ID. **Reactivated** = Kerendia claim at any time up to the end of the lookback; **brand new** = never.
+
+### C27
+
+**Group 1: Recommended Emails = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | EMAILED | 12,645 | 275 | 316 | 0.025 | 2.17% |
+| All new writers | NOT EMAILED | 18,860 | 426 | 474 | 0.025 | 2.26% |
+| **All new writers** | **Total** | **31,505** | **701** | **790** | **0.025** | **2.23%** |
+| Reactivated | EMAILED | 6,713 | 144 | 160 | 0.024 | 2.15% |
+| Reactivated | NOT EMAILED | 8,017 | 179 | 198 | 0.025 | 2.23% |
+| **Reactivated** | **Total** | **14,730** | **323** | **358** | **0.024** | **2.19%** |
+| Brand new | EMAILED | 5,932 | 131 | 156 | 0.026 | 2.21% |
+| Brand new | NOT EMAILED | 10,843 | 247 | 276 | 0.025 | 2.28% |
+| **Brand new** | **Total** | **16,775** | **378** | **432** | **0.026** | **2.25%** |
+
+**Group 2: Recommended Emails > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | EMAILED | 2,165 | 185 | 227 | 0.105 | 8.55% |
+| All new writers | NOT EMAILED | 2,861 | 229 | 274 | 0.096 | 8.00% |
+| **All new writers** | **Total** | **5,026** | **414** | **501** | **0.100** | **8.24%** |
+| Reactivated | EMAILED | 1,535 | 128 | 147 | 0.096 | 8.34% |
+| Reactivated | NOT EMAILED | 1,723 | 138 | 162 | 0.094 | 8.01% |
+| **Reactivated** | **Total** | **3,258** | **266** | **309** | **0.095** | **8.16%** |
+| Brand new | EMAILED | 630 | 57 | 80 | 0.127 | 9.05% |
+| Brand new | NOT EMAILED | 1,138 | 91 | 112 | 0.098 | 8.00% |
+| **Brand new** | **Total** | **1,768** | **148** | **192** | **0.109** | **8.37%** |
+
+### C28
+
+**Group 1: Recommended Emails = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | EMAILED | 15,360 | 426 | 502 | 0.033 | 2.77% |
+| All new writers | NOT EMAILED | 17,083 | 444 | 523 | 0.031 | 2.60% |
+| **All new writers** | **Total** | **32,443** | **870** | **1,025** | **0.032** | **2.68%** |
+| Reactivated | EMAILED | 7,757 | 239 | 270 | 0.035 | 3.08% |
+| Reactivated | NOT EMAILED | 7,468 | 207 | 240 | 0.032 | 2.77% |
+| **Reactivated** | **Total** | **15,225** | **446** | **510** | **0.033** | **2.93%** |
+| Brand new | EMAILED | 7,603 | 187 | 232 | 0.031 | 2.46% |
+| Brand new | NOT EMAILED | 9,615 | 237 | 283 | 0.029 | 2.46% |
+| **Brand new** | **Total** | **17,218** | **424** | **515** | **0.030** | **2.46%** |
+
+**Group 2: Recommended Emails > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | EMAILED | 2,681 | 261 | 332 | 0.124 | 9.74% |
+| All new writers | NOT EMAILED | 2,382 | 234 | 282 | 0.118 | 9.82% |
+| **All new writers** | **Total** | **5,063** | **495** | **614** | **0.121** | **9.78%** |
+| Reactivated | EMAILED | 1,872 | 180 | 211 | 0.113 | 9.62% |
+| Reactivated | NOT EMAILED | 1,496 | 153 | 180 | 0.120 | 10.23% |
+| **Reactivated** | **Total** | **3,368** | **333** | **391** | **0.116** | **9.89%** |
+| Brand new | EMAILED | 809 | 81 | 121 | 0.150 | 10.01% |
+| Brand new | NOT EMAILED | 886 | 81 | 102 | 0.115 | 9.14% |
+| **Brand new** | **Total** | **1,695** | **162** | **223** | **0.132** | **9.56%** |
+
+**Notes on the new-writer tables**
+
+* Emailed vs not emailed: in Group 2, emailed doctors convert at 8.55% vs 8.00% in C27 and 9.74% vs 9.82% in C28. In Group 1: 2.17% vs 2.26% and 2.77% vs 2.60%.
+
+## 3. Comparison with the earlier results (today's plan vs new plan best_v1)
+
+Today's plan = the NBA 3.0 rules, run on the NBA 3.1 model on 16 Dec 2026. Earlier = `HQ_email_results_lgb_tweedie_round_B_c27_c28.md` (same NBA 3.1 model, NBA 3.0 rules: fixed top 5,000 rows at 1 email, up to 40 optimizer emails per territory and 20,000 in total for existing writers; optimizer with up to 9 per territory and 5,000 in total for new writers). Latest = this file (fixed top 10,000 rows at 1 email, up to 28 optimizer emails per territory for existing writers; top 11 per territory by predicted NBRx, 1 email each, for new writers). Both use the same model, the same doctor populations and the same actual NBRx, so the differences come only from the selection rules. Change = latest - earlier. C27 = September, C28 = October.
+
+### 3.1 Existing writers
+
+**a) Plan size and emails**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Fixed at 1 email (BH_ID) | C27 | 4,774 | 9,590 | +4,816 |
+|  | C28 | 4,769 | 9,570 | +4,801 |
+| Optimizer limit | C27 / C28 | 40 per territory, 20,000 total | 28 per territory | |
+| Recommended emails | C27 | 23,290 | 22,728 | -562 (-2.4%) |
+|  | C28 | 23,295 | 22,731 | -564 (-2.4%) |
+| Doctors with 1+ emails (Group 2) | C27 | 17,459 | 18,987 | +1,528 |
+|  | C28 | 17,525 | 19,157 | +1,632 |
+
+**b) Results of the recommended doctors (Group 2)**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Doctors who wrote | C27 | 3,508 | 3,909 | +401 (+11.4%) |
+|  | C28 | 4,241 | 4,858 | +617 (+14.5%) |
+| **Total Actual NBRx** | C27 | 5,843 | 6,377 | +534 (+9.1%) |
+|  | C28 | 8,005 | 8,842 | +837 (+10.5%) |
+| Conversion Rate | C27 | 20.09% | 20.59% | +0.49 pts |
+|  | C28 | 24.20% | 25.36% | +1.16 pts |
+| **NBRx per recommended email** | C27 | 0.251 | 0.281 | +0.030 |
+|  | C28 | 0.344 | 0.389 | +0.045 |
+| Group 1 NBRx (share of existing-writer NBRx) | C27 | 1,028 (15.0%) | 494 (7.2%) | -534 |
+|  | C28 | 1,600 (16.7%) | 763 (7.9%) | -837 |
+
+**c) The test: recommended vs emailed**
+
+| Group | Cohort | Doctors (earlier / latest) | Conversion (earlier / latest) | NBRx per HCP (earlier / latest) |
+| --- | --- | --- | --- | --- |
+| Recommended, emailed | C27 | 7,403 / 8,392 | 22.99% / 23.21% | 0.392 / 0.385 |
+|  | C28 | 9,242 / 10,458 | 26.34% / 27.39% | 0.524 / 0.519 |
+| Recommended, not emailed | C27 | 10,056 / 10,595 | 17.96% / 18.51% | 0.292 / 0.297 |
+|  | C28 | 8,283 / 8,699 | 21.82% / 22.92% | 0.382 / 0.393 |
+| Not recommended, emailed | C27 | 5,260 / 4,272 | 9.75% / 6.25% | 0.120 / 0.071 |
+|  | C28 | 7,035 / 5,817 | 12.82% / 8.10% | 0.161 / 0.095 |
+| Not recommended, not emailed | C27 | 4,234 / 3,694 | 7.61% / 4.52% | 0.094 / 0.052 |
+|  | C28 | 3,135 / 2,721 | 11.67% / 6.62% | 0.149 / 0.076 |
+
+| Test: recommended not emailed minus not recommended emailed | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Conversion difference | C27 | +8.21 pts (passes) | +12.26 pts (passes) | +4.05 pts |
+|  | C28 | +8.99 pts (passes) | +14.83 pts (passes) | +5.83 pts |
+
+**d) Optimizer doctors (fixed group removed) and capped list**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Optimizer doctors with 1+ emails, emailed (conv.) | C27 | 4,919 (10.14%) | 3,407 (6.43%) | -1,512 |
+|  | C28 | 6,315 (11.31%) | 4,622 (7.16%) | -1,693 |
+| Optimizer doctors with 1+ emails, not emailed (conv.) | C27 | 7,766 (8.73%) | 5,990 (5.79%) | -1,776 |
+|  | C28 | 6,441 (11.78%) | 4,965 (8.22%) | -1,476 |
+| Optimizer doctors writing rate, 0 / 1 / 3 / 6 emails | C27 | 8.8% / 9.2% / 9.4% / 11.7% | 5.4% / 6.0% / 6.1% / 6.6% | |
+|  | C28 | 12.5% / 11.5% / 12.0% / 11.2% | 7.6% / 7.7% / 7.3% / 10.8% | |
+| Capped list (top 35 per territory): doctors / NBRx | C27 | 14,375 / 5,579 | 14,605 / 5,888 | +230 / +309 |
+|  | C28 | 14,438 / 7,667 | 14,671 / 8,132 | +233 / +465 |
+
+**What it means**
+
+* **For about the same number of emails (-2%), the plan points to doctors who write more:** +534 NBRx (+9%) in C27 and +837 (+10%) in C28. NBRx per recommended email rises from 0.251 to 0.281 and from 0.344 to 0.389.
+* **The NBRx gain equals the NBRx that left Group 1** (534 / 837): doubling the fixed group moves doctors who write anyway onto the plan.
+* **The test passes in both versions and gets stronger** (+12.26 / +14.83 points, earlier +8.21 / +8.99).
+* **The optimizer doctors write about the same whether they get 0, 1, 3 or 6 emails** (5.4-6.6% in C27, 7.3-7.7% in C28 except the small 6-email group). The gain is in who is on the list, not in how many emails they get.
+
+### 3.2 New writers
+
+**a) Plan size and results of the recommended doctors (Group 2)**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Selection rule | C27 / C28 | Optimizer, 9 per territory, 5,000 total | Top 11 per territory by predicted NBRx | |
+| Recommended emails | C27 | 4,201 | 5,137 | +936 (+22.3%) |
+|  | C28 | 4,202 | 5,137 | +935 (+22.3%) |
+| Doctors with 1+ emails (grid) | C27 | 4,083 | 5,026 | +943 (+23.1%) |
+|  | C28 | 4,089 | 5,063 | +974 (+23.8%) |
+| **Doctors who wrote** | C27 | 170 | 414 | +244 (+143.5%) |
+|  | C28 | 223 | 495 | +272 (+122.0%) |
+| Total Actual NBRx | C27 | 195 | 501 | +306 (+156.9%) |
+|  | C28 | 278 | 614 | +336 (+120.9%) |
+| Conversion Rate | C27 | 4.16% | 8.24% | +4.07 pts |
+|  | C28 | 5.45% | 9.78% | +4.32 pts |
+| NBRx per recommended email | C27 | 0.046 | 0.098 | +0.051 |
+|  | C28 | 0.066 | 0.120 | +0.053 |
+
+**b) The test: recommended vs emailed**
+
+| Group | Cohort | Doctors (earlier / latest) | Conversion (earlier / latest) | NBRx per HCP (earlier / latest) |
+| --- | --- | --- | --- | --- |
+| Recommended, emailed | C27 | 1,184 / 2,165 | 4.48% / 8.55% | 0.052 / 0.105 |
+|  | C28 | 1,303 / 2,681 | 6.06% / 9.74% | 0.077 / 0.124 |
+| Recommended, not emailed | C27 | 2,899 / 2,861 | 4.04% / 8.00% | 0.046 / 0.096 |
+|  | C28 | 2,786 / 2,382 | 5.17% / 9.82% | 0.064 / 0.118 |
+| Not recommended, emailed | C27 | 13,627 / 12,645 | 2.99% / 2.17% | 0.035 / 0.025 |
+|  | C28 | 16,741 / 15,360 | 3.63% / 2.77% | 0.044 / 0.033 |
+| Not recommended, not emailed | C27 | 18,821 / 18,860 | 2.86% / 2.26% | 0.033 / 0.025 |
+|  | C28 | 16,676 / 17,083 | 3.20% / 2.60% | 0.038 / 0.031 |
+
+| Test: recommended not emailed minus not recommended emailed | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Conversion difference | C27 | +1.05 pts (passes) | +5.83 pts (passes) | +4.78 pts |
+|  | C28 | +1.54 pts (passes) | +7.05 pts (passes) | +5.51 pts |
+
+**c) Writer type on the list (Group 2)**
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Reactivated share (doctors) | C27 | 49% | 65% | +15 pts |
+|  | C28 | 55% | 67% | +12 pts |
+| Conversion, reactivated vs brand new | C27 | 4.36% vs 3.97% | 8.16% vs 8.37% | |
+|  | C28 | 5.88% vs 4.93% | 9.89% vs 9.56% | |
+
+**What it means**
+
+* **Ranking by predicted NBRx beats the optimizer for new writers.** 22% more emails give about 2.2-2.4x the new prescribers (414 vs 170; 495 vs 223), and NBRx per email doubles (0.046 to 0.098; 0.066 to 0.120).
+* **The test is won clearly in both months** (+5.83 / +7.05 points, earlier +1.05 / +1.54).
+* Getting an email or not makes little difference within the list (8.55% vs 8.00% in C27; 9.74% vs 9.82% in C28).
+
+### 3.3 Full plan (existing + new writers, Group 2)
+
+| Metric | Cohort | Earlier | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Doctors on the plan | C27 | 21,542 | 24,013 | +2,471 (+11.5%) |
+|  | C28 | 21,614 | 24,220 | +2,606 (+12.1%) |
+| Recommended emails | C27 | 27,491 | 27,865 | +374 (+1.4%) |
+|  | C28 | 27,497 | 27,868 | +371 (+1.3%) |
+| Doctors on the plan who wrote | C27 | 3,678 | 4,323 | +645 (+17.5%) |
+|  | C28 | 4,464 | 5,353 | +889 (+19.9%) |
+| NBRx of doctors on the plan | C27 | 6,038 | 6,878 | +840 (+13.9%) |
+|  | C28 | 8,283 | 9,456 | +1,173 (+14.2%) |
+
+Almost the same emails (+374 / +371) give +840 / +1,173 NBRx (+14%). About 40% of the gain comes from new writers (+306 / +336) and 60% from existing writers (+534 / +837).
+
+## 4. HCP funnel, start to end
+
+Counts are distinct doctors (PROVIDER_ID) unless marked BH_ID. Each step reconciles with the one before it.
+
+| # | Stage (notebook) | C27 | C28 | Dropped here and why |
+| --- | --- | --- | --- | --- |
+| 1 | NBA 3.1 universe, model data (`FEATURE_DATA`) | 294,726 | 294,726 | |
+| 2-3 | HQ email scenarios, 4 per doctor (01), and predicted NBRx + HCP value (02) | 294,726 (1,178,904 rows) | 294,726 (1,178,904 rows) | 0 |
+| 4 | Split by `IS_EXISTING_WRITER` | Existing 29,471 / New 265,255 | Existing 30,354 / New 264,372 | Split, no drop |
+| **Existing writers** | | | | |
+| E1 | Territory alignment (03_01) | 29,162 | 29,975 | 309 / 379 dropped: no territory (`existing_writers_terr_alignment_not_found`) |
+| E2 | Core pharma roster (03_01) | 26,954 (26,953 BH_ID), 467 territories | 27,696 (27,695 BH_ID), 467 territories | 2,208 / 2,279 dropped: all territories off roster |
+| E3 | **Fixed top 10K at 1 email** (top 10,000 rows by predicted NBRx) | **9,590 BH_ID (10,000 rows)** | **9,570 BH_ID (10,000 rows)** | Split. Rows > doctors because some doctors have several territories |
+| E4 | Optimizer input (rest) | 17,363 | 18,125 | Split, 9,590 + 17,363 = 26,953 |
+| E5 | After the optimizer (03_02) | 26,953 BH_ID: 0 emails 7,966, 1 email 17,701, 3 emails 1,088, 6 emails 198; 22,728 emails | 27,695: 0 emails 8,538, 1 email 17,946, 3 emails 1,025, 6 emails 186; 22,731 emails | 0 |
+| E6 | Uncapped grid (`call_metric_backtest_existing_writers`) | 26,953 | 27,695 | 0 |
+| E6' | For reference: capped list (top 35 per territory) | 14,605 (14,849 rows, 5,888 NBRx) | 14,671 (14,915 rows, 8,132 NBRx) | Not used here |
+| **New writers** | | | | |
+| N1 | Any scenario predicts > 0.01 NBRx (04_01) | 40,999 | 41,876 | 224,256 / 222,496 below the threshold (business rule) |
+| N2 | Territory alignment (04_01) | 40,477 | 41,351 | 522 / 525 dropped: no territory |
+| N3 | Core pharma roster (04_01) | 36,664 (36,659 BH_ID), 467 territories | 37,519 (37,514 BH_ID), 467 territories | 3,813 / 3,832 dropped: all territories off roster |
+| N4 | **Top 11 per territory by predicted NBRx** (`NW_SELECTION` = top_pred) (04_02) | 36,659 BH_ID: 0 emails 31,594, 1 email 5,065 (5,137 emails) | 37,514: 0 emails 32,449, 1 email 5,065 (5,137 emails) | 0 |
+| N6 | New-writer grid, 1+ emails | 5,026 | 5,063 | 39 / 2 dropped: Rx-table NBRx in the lookback |
+| N6' | New-writer grid, 0 emails | 31,505 | 32,443 | 89 / 6 dropped, same reason |
+
+## 5. Insights (latest run)
+
+* **The fixed top 10K drive the existing-writer result.** They are 36% / 35% of existing writers but write 83% / 83% of existing-writer NBRx (5,730 of 6,871; 7,977 of 9,605). Their conversion rate is 34.86% / 43.04%.
+* **Optimizer doctors by recommended emails (0 / 1 / 3 / 6):** writing rate 5.4% / 6.0% / 6.1% / 6.6% (C27) and 7.6% / 7.7% / 7.3% / 10.8% (C28).
+* **Existing-writer test** (recommended not emailed minus not recommended emailed): +12.26 / +14.83 points.
+* **0-email existing writers:** 434 / 651 of them wrote, 494 / 763 NBRx (7.2% / 7.9% of existing-writer NBRx).
+* **New writers:** Group 2 converts at 8.24% / 9.78% against 2.23% / 2.68% for Group 1, and writes 39% / 37% of all new-writer NBRx. Test: +5.83 / +7.05 points (passes).
+* **Reactivated vs brand new on the list:** 8.16% vs 8.37% (C27), 9.89% vs 9.56% (C28). Small cells, read with care.
+* **C28 is higher than C27 in almost every cell**, as in F2F, partly because the Rx table gives more NBRx in October.
+* **Caution:** the results show which doctors on the plan write, not that the emails caused it.
+
+## 6. Checks run
+
+* Sum of `HCPS` in the existing-writer grid = distinct BH_IDs after the optimizer (26,953 / 27,695).
+* High Prescriber rows only have 1 recommended email, and their doctors = the fixed group (9,590 / 9,570 BH_IDs, 10,000 rows each).
+* E3 + E4 = E2 (9,590 + 17,363 = 26,953; 9,570 + 18,125 = 27,695).
+* Optimizer emails at most 28 per territory; new-writer emails = 5,137 in both months (11 in each of 467 territories). New-writer picks overlap with F2F 3.1 best_v1 for 5,075 (C27) / 5,073 (C28) of 5,137 doctor x territory rows.
+* New-writer grid = optimizer output minus the 128 / 8 candidates with Rx-table NBRx in the lookback (36,659 - 128 = 36,531; 37,514 - 8 = 37,506), the same rule as in F2F.
+* New-writer grid: reactivated + brand new = All in every row.
+* All tables in this file were recomputed from the OUT tables on 18 Dec 2026.

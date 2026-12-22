@@ -6,6 +6,8 @@ Backtest of one prediction month per cohort (C27, C28) with the HQ email plan al
 
 F2F calls are rep time, so the F2F Strikers budget was scaled by the number of territories (reps). HQ emails are not sent by reps, so the budget is sized by doctors instead: the Strikers roster has 18,269 (C27) / 18,836 (C28) existing writers vs 26,953 / 27,695 on the core roster, a ratio of 0.68. Non-writers: 25,295 / 25,838 vs 36,659 / 37,514 (0.69). This keeps emails per doctor about the same as core.
 
+The per-territory limits were changed together with the budget. With the territory-scaled limit of 11 per territory for existing writers (plus the new NOT_IN_ROSTER cap of 1,291), the plan could use at most 11 x 177 + 1,291 = 3,238 of the 13,600 emails, so the larger budget would have no effect. The limits are therefore sized with the same doctor logic: a Strikers territory holds about 1.77x more doctors than a core territory (0.68 / 0.383), so each core limit is multiplied by 1.77 (existing writers 60 -> 106, new writers 11 -> 20).
+
 ## Run and definitions
 
 | Item | Value |

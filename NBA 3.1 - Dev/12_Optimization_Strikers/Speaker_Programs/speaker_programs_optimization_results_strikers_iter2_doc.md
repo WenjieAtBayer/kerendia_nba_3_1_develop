@@ -6,6 +6,8 @@ Backtest of one prediction month per cohort (C27, C28) with the speaker program 
 
 F2F calls are rep time, so the F2F Strikers budget was scaled by the number of territories (reps). Speaker invitations are not sent by reps, so the budget is sized by doctors instead: the Strikers roster has 18,269 (C27) / 18,836 (C28) existing writers vs 26,953 / 27,695 on the core roster, a ratio of 0.68. Non-writers: 44,384 / 46,133 vs 66,256 / 69,078 (0.67). This keeps invitations per doctor about the same as core.
 
+The per-territory limit was changed together with the budget. With the territory-scaled limit of 28 per territory for existing writers (plus the new NOT_IN_ROSTER cap of 772), the plan could use at most 28 x 177 + 772 = 5,728 of the 6,256 invitations. The limit is therefore sized with the same doctor logic: a Strikers territory holds about 1.77x more doctors than a core territory (0.68 / 0.383), so the core limit is multiplied by 1.77 (28 -> 50). The new-writer plan has no territory limit, so it is not affected.
+
 ## Run and definitions
 
 | Item | Value |

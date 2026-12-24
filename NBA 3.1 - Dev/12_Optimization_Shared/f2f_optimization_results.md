@@ -1,3 +1,185 @@
+# F2F call plan backtest with actual NBRx from the target variable, NBA 3.1 (C27 and C28), rerun 18 Dec 2026
+
+*Written:* 18 Dec 2026. Rerun of all steps (01-05) with **actual NBRx and the existing-writer flag taken from the NBA 3.1 target variable** instead of the V7 Rx table, and with the same job parameters for NBA 3.0 and NBA 3.1 (fixed top 5,000). Each version uses its own model. The previous version of this file is kept unchanged below the line *Previous version*.
+
+## Run and definitions
+
+| Item | Value |
+| --- | --- |
+| Job / run | Job 76904572586914, run 1065961688305288 (18 Dec 2026, 11:01-11:29 UTC, all 20 tasks SUCCESS); all parameters passed explicitly, job defaults unchanged |
+| Job parameters | `RUN_NAME` combined_2026_12_11_new38_prod, `SMOKE_HCPS` 0, `OPT_SUFFIX` best_v1, `TOP_FIXED_EXISTING_WRITERS` 5000, `EW_TERR_CALL_LIMIT` 40, `NW_SELECTION` top_pred, `NW_TERR_CALL_LIMIT` 11, `NW_CALL_BUDGET` 15000 (existing-writer budget 15,000 from `CHANNEL_RULES`), `MODEL_DIR` `iteration_5_2238/lgb_tweedie/round_B/model_files/`, `FEATURE_DATA` `iteration_5_2238/model_data/kerendia_nba_3_1_hcp_model_data`, `LRX_TABLE` V7 (passed but no longer used for NBRx) |
+| Model | LightGBM Tweedie Round B (`iteration_5_2238/lgb_tweedie/round_B/model_files/`) |
+| Cohorts | C27: prediction month Sep 2026, lookback Aug 2025-Jul 2026. C28: prediction month Oct 2026, lookback Sep 2025-Aug 2026 |
+| Actual NBRx | `KERENDIA_NBRX` of the NBA 3.1 target variable `kerendia_nba_3_1_volume/notebook_output/target_variable/target_variable` (Delta), filtered on `HCP_COHORT_ID` ending in the cohort, `PROVIDER_ID` '0' removed. Total in the target: 10,495 (C27), 11,258 (C28) |
+| Existing writer | `IS_EXISTING_WRITER` of the same target variable: 29,471 (C27) and 30,354 (C28) doctors; 26,953 / 27,695 of them are matched to a territory and enter the optimizer (the others are in `existing_writers_not_found_in_roster` / `..._terr_alignment_not_found`) |
+| Called | Submitted Kerendia call in the prediction month (`CPH_DB_PROD.MODEL_V2.FACT_CALL`), `CALL_FLAG` = Called / Not Called |
+| Outputs | `.../combined_2026_12_11_new38_prod/f2f_optimization/iteration_5_2238/lgb_tweedie_round_B_best_v1/<c27/c28>/` ("OUT"): `call_metric_backtest_existing_writers`, `call_metric_backtest_new_writers_by_calls`, `nbrx_results_after_optimization_w_pred_value_only_existing_writers` / `..._new_writers`, `top_5k_hcp_df_only_existing_writers` |
+
+"Wrote" = `KERENDIA_NBRX` > 0 in the prediction month. NBRx per HCP = Total Actual NBRx / Total HCPs; Conversion Rate = HCPs who Wrote / Total HCPs. HCP level = BH_ID (a doctor in several territories takes its highest recommendation). Fixed top = `PRESCRIBER_CATEGORY` High; optimizer = Medium.
+
+## 0. Plan size and rule checks
+
+| Check | C27 | C28 |
+| --- | --- | --- |
+| Fixed top existing writers (1 call each) | 5,000 rows (4,774 BH_IDs) | 5,000 rows (4,769 BH_IDs) |
+| Existing writers in the plan (BH_ID) | 26,953 | 27,695 |
+| Recommended calls, existing writers | 21,932 | 22,046 |
+| Recommended calls, new writers | 5,137 (5,065 BH_IDs) | 5,137 (5,065 BH_IDs) |
+| Max optimizer calls per territory, existing writers (excl. fixed top) | 40 | 40 |
+| Max new-writer calls per territory | 11 | 11 |
+| Existing-writer actual NBRx in the grid = target sum for these HCPs | 7,571 = 7,571 | 8,420 = 8,420 |
+
+Optimizer calls for existing writers outside the fixed top: 16,932 (C27) / 17,046 (C28), at most 40 / 40 per territory (limit: 40). New writers: top 11 per territory, budget 15,000 (not reached; the 11-per-territory limit binds). The fixed top rows all have exactly 1 call. The existing-writer NBRx in the grid equals the target-variable `KERENDIA_NBRX` summed over the same HCPs, and every HCP in the plan has `IS_EXISTING_WRITER` = true.
+
+## 1. Existing writers (uncapped)
+
+Source: `OUT/<cohort>/call_metric_backtest_existing_writers`. Group 1 = 0 recommended calls; Group 2 = 1 or more, including the fixed top.
+
+### C27
+
+**Group 1: Recommended Calls = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| CALLED | 2,800 | 495 | 654 | 0.234 | 17.68% |
+| NOT CALLED | 8,374 | 744 | 875 | 0.104 | 8.88% |
+| **Total** | **11,174** | **1,239** | **1,529** | **0.137** | **11.09%** |
+
+**Group 2: Recommended Calls > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| CALLED | 5,610 | 1,949 | 3,774 | 0.673 | 34.74% |
+| NOT CALLED | 10,169 | 1,462 | 2,268 | 0.223 | 14.38% |
+| **Total** | **15,779** | **3,411** | **6,042** | **0.383** | **21.62%** |
+
+Group 2 split: fixed top (High) vs optimizer (Medium)
+
+| Segment | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| Fixed top | CALLED | 2,742 | 1,540 | 3,235 | 1.180 | 56.16% |
+| Fixed top | NOT CALLED | 2,032 | 910 | 1,609 | 0.792 | 44.78% |
+| Optimizer | CALLED | 2,868 | 409 | 539 | 0.188 | 14.26% |
+| Optimizer | NOT CALLED | 8,137 | 552 | 659 | 0.081 | 6.78% |
+
+### C28
+
+**Group 1: Recommended Calls = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| CALLED | 3,208 | 597 | 757 | 0.236 | 18.61% |
+| NOT CALLED | 8,621 | 876 | 1,054 | 0.122 | 10.16% |
+| **Total** | **11,829** | **1,473** | **1,811** | **0.153** | **12.45%** |
+
+**Group 2: Recommended Calls > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| CALLED | 5,907 | 2,093 | 4,211 | 0.713 | 35.43% |
+| NOT CALLED | 9,959 | 1,494 | 2,398 | 0.241 | 15.00% |
+| **Total** | **15,866** | **3,587** | **6,609** | **0.417** | **22.61%** |
+
+Group 2 split: fixed top (High) vs optimizer (Medium)
+
+| Segment | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| Fixed top | CALLED | 2,866 | 1,661 | 3,671 | 1.281 | 57.96% |
+| Fixed top | NOT CALLED | 1,903 | 932 | 1,729 | 0.909 | 48.98% |
+| Optimizer | CALLED | 3,041 | 432 | 540 | 0.178 | 14.21% |
+| Optimizer | NOT CALLED | 8,056 | 562 | 669 | 0.083 | 6.98% |
+
+## 2. New writers (0 and 1+ recommended calls, by writer type)
+
+Source: `OUT/<cohort>/call_metric_backtest_new_writers_by_calls`. One row per BH_ID. Reactivated = Kerendia claim at any time up to the end of the lookback; brand new = never.
+
+### C27
+
+**Group 1: Recommended Calls = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | CALLED | 6,374 | 237 | 275 | 0.043 | 3.72% |
+| All new writers | NOT CALLED | 25,683 | 539 | 608 | 0.024 | 2.10% |
+| **All new writers** | **Total** | **32,057** | **776** | **883** | **0.028** | **2.42%** |
+| Reactivated | CALLED | 2,146 | 95 | 106 | 0.049 | 4.43% |
+| Reactivated | NOT CALLED | 12,919 | 279 | 313 | 0.024 | 2.16% |
+| **Reactivated** | **Total** | **15,065** | **374** | **419** | **0.028** | **2.48%** |
+| Brand new | CALLED | 4,228 | 142 | 169 | 0.040 | 3.36% |
+| Brand new | NOT CALLED | 12,764 | 260 | 295 | 0.023 | 2.04% |
+| **Brand new** | **Total** | **16,992** | **402** | **464** | **0.027** | **2.37%** |
+
+**Group 2: Recommended Calls > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | CALLED | 1,810 | 189 | 243 | 0.134 | 10.44% |
+| All new writers | NOT CALLED | 3,255 | 258 | 312 | 0.096 | 7.93% |
+| **All new writers** | **Total** | **5,065** | **447** | **555** | **0.110** | **8.83%** |
+| Reactivated | CALLED | 1,100 | 120 | 149 | 0.135 | 10.91% |
+| Reactivated | NOT CALLED | 2,204 | 168 | 194 | 0.088 | 7.62% |
+| **Reactivated** | **Total** | **3,304** | **288** | **343** | **0.104** | **8.72%** |
+| Brand new | CALLED | 710 | 69 | 94 | 0.132 | 9.72% |
+| Brand new | NOT CALLED | 1,051 | 90 | 118 | 0.112 | 8.56% |
+| **Brand new** | **Total** | **1,761** | **159** | **212** | **0.120** | **9.03%** |
+
+### C28
+
+**Group 1: Recommended Calls = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | CALLED | 6,725 | 241 | 308 | 0.046 | 3.58% |
+| All new writers | NOT CALLED | 26,197 | 527 | 597 | 0.023 | 2.01% |
+| **All new writers** | **Total** | **32,922** | **768** | **905** | **0.027** | **2.33%** |
+| Reactivated | CALLED | 2,269 | 97 | 117 | 0.052 | 4.28% |
+| Reactivated | NOT CALLED | 13,242 | 288 | 322 | 0.024 | 2.17% |
+| **Reactivated** | **Total** | **15,511** | **385** | **439** | **0.028** | **2.48%** |
+| Brand new | CALLED | 4,456 | 144 | 191 | 0.043 | 3.23% |
+| Brand new | NOT CALLED | 12,955 | 239 | 275 | 0.021 | 1.84% |
+| **Brand new** | **Total** | **17,411** | **383** | **466** | **0.027** | **2.20%** |
+
+**Group 2: Recommended Calls > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | CALLED | 1,808 | 183 | 248 | 0.137 | 10.12% |
+| All new writers | NOT CALLED | 3,257 | 241 | 280 | 0.086 | 7.40% |
+| **All new writers** | **Total** | **5,065** | **424** | **528** | **0.104** | **8.37%** |
+| Reactivated | CALLED | 1,117 | 114 | 135 | 0.121 | 10.21% |
+| Reactivated | NOT CALLED | 2,257 | 172 | 200 | 0.089 | 7.62% |
+| **Reactivated** | **Total** | **3,374** | **286** | **335** | **0.099** | **8.48%** |
+| Brand new | CALLED | 691 | 69 | 113 | 0.164 | 9.99% |
+| Brand new | NOT CALLED | 1,000 | 69 | 80 | 0.080 | 6.90% |
+| **Brand new** | **Total** | **1,691** | **138** | **193** | **0.114** | **8.16%** |
+
+## 3. Change vs the previous version
+
+Previous = previous best_v1 run 128041265908407 (fixed top 10,000, 28 per territory, NW budget 10,000; numbers from the previous version below, outputs overwritten), with NBRx from the V7 Rx table. Latest = this rerun. Change = latest - previous.
+
+| Metric | Cohort | Previous | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Existing writers in the plan | C27 | 26,953 | 26,953 | +0 (+0.0%) |
+| Existing-writer actual NBRx (all) | C27 | 6,871 | 7,571 | +700 (+10.2%) |
+| Group 2 existing writers (HCPs) | C27 | 17,449 | 15,779 | -1,670 (-9.6%) |
+| Group 2 HCPs who wrote | C27 | 3,805 | 3,411 | -394 (-10.4%) |
+| **Group 2 actual NBRx** | C27 | 6,255 | 6,042 | **-213 (-3.4%)** |
+| Group 2 conversion rate | C27 | 21.81% | 21.62% | -0.19 pts |
+| New writers with 1+ calls (HCPs / wrote / NBRx) | C27 | 5,026 / 414 / 502 | 5,065 / 447 / 555 | NBRx +53 (+10.6%) |
+| Existing writers in the plan | C28 | 27,695 | 27,695 | +0 (+0.0%) |
+| Existing-writer actual NBRx (all) | C28 | 9,605 | 8,420 | -1,185 (-12.3%) |
+| Group 2 existing writers (HCPs) | C28 | 17,518 | 15,866 | -1,652 (-9.4%) |
+| Group 2 HCPs who wrote | C28 | 4,676 | 3,587 | -1,089 (-23.3%) |
+| **Group 2 actual NBRx** | C28 | 8,617 | 6,609 | **-2,008 (-23.3%)** |
+| Group 2 conversion rate | C28 | 26.69% | 22.61% | -4.08 pts |
+| New writers with 1+ calls (HCPs / wrote / NBRx) | C28 | 5,063 / 493 / 611 | 5,065 / 424 / 528 | NBRx -83 (-13.6%) |
+
+The existing-writer population is the same as before; the plan changed because the rules changed (fixed top 10,000 and 28 per territory -> fixed top 5,000 and 40 per territory, NW budget 10,000 -> 15,000). The new existing-writer plan is the same as the earlier round_B plan (run 888022452853836: 15,779 / 15,866 Group 2 HCPs, 21,932 / 22,046 calls). The other differences come from the NBRx source: the target variable gives more existing-writer NBRx than V7 in C27 (7,571 vs 6,871) and fewer in C28 (8,420 vs 9,605).
+
+---
+
+*Previous version (before the 18 Dec 2026 target-variable rerun), kept for reference:*
+
 # F2F call plan backtest with actual NBRx, full new plan best_v1 (C27 and C28)
 
 *Written:* 17 Dec 2026. Results of the **full new plan** (`OPT_SUFFIX` = best_v1): existing writers with the top 10,000 fixed at 1 call and 28 optimizer calls per territory; new writers with 1 call for the top 11 per territory by predicted NBRx. The layout follows `F2F_results_lgb_tweedie_round_B_c27_c28_existing_uncapped.md` (the "earlier results": today's plan, run 888022452853836). Section 3 compares the two.

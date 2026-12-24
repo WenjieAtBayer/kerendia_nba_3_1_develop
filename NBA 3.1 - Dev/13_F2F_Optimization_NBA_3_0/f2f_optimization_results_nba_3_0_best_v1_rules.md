@@ -1,5 +1,7 @@
 # F2F call plan backtest: NBA 3.0 model with the NBA 3.1 best_v1 rules, compared with NBA 3.1 best_v1 (C27 and C28)
 
+> **Note (18 Dec 2026):** this file describes the 17 Dec plan with fixed top 10,000, 28 per territory and actual NBRx from the V7 Rx table. Its outputs in `f2f_optimization/nba_3_0/lgb_tweedie_f583_best_v1/` were **not** overwritten and are still there. The NBA 3.1 best_v1 outputs it compares with were overwritten on 18 Dec 2026. The current NBA 3.0 F2F results (fixed top 5,000, 40 per territory, NBRx from the NBA 3.0 target variable, run 584604444776833, outputs in `lgb_tweedie_f583_best_v1_tv/`) are in `f2f_optimization_results_nba_3_0.md` (this folder).
+
 *Written:* 17 Dec 2026. The NBA 3.0 model's predictions run through the same F2F selection rules, actual-NBRx table and call table as the NBA 3.1 **best_v1** plan (`f2f_optimization_results.md` in `12_Optimization_Shared`). Section 3 compares the two. Layout and definitions follow that file. *Extra test: it shows the 3.0 model under the new rules. The main 3.0 results (3.0 rules) are in `f2f_optimization_results_nba_3_0.md` and the main comparison in `f2f_optimization_comparison_nba_3_0_vs_3_1.md` (both in this folder). Renamed on 17 Dec 2026 from `f2f_optimization_results_nba_3_0.md`.*
 
 ## Run and definitions

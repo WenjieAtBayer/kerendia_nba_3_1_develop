@@ -1,3 +1,185 @@
+# Speaker program plan backtest with actual NBRx from the target variable, NBA 3.1 (C27 and C28), rerun 18 Dec 2026
+
+*Written:* 18 Dec 2026. Rerun of all steps (01-05) with **actual NBRx and the existing-writer flag taken from the NBA 3.1 target variable** instead of the V7 Rx table, and with the same job parameters for NBA 3.0 and NBA 3.1 (fixed top 10,000). Each version uses its own model. The previous version of this file is kept unchanged below the line *Previous version*.
+
+## Run and definitions
+
+| Item | Value |
+| --- | --- |
+| Job / run | Job 995194408809754, run 1018381227174448 (18 Dec 2026, 11:01-11:24 UTC, all 20 tasks SUCCESS); all parameters passed explicitly, job defaults unchanged |
+| Job parameters | `RUN_NAME` combined_2026_12_11_new38_prod, `SMOKE_HCPS` 0, `OPT_SUFFIX` best_v1, `CHANNEL` speaker, `TOP_FIXED_EXISTING_WRITERS` 10000, `NW_SELECTION` optimizer, territory limits and budgets empty (national budget int(0.2 x doctors) for the other existing writers and for new writers), `SCENARIO_CALLS` 0,1, `MODEL_DIR` `iteration_5_2238/lgb_tweedie/round_B/model_files/`, `FEATURE_DATA` `iteration_5_2238/model_data/kerendia_nba_3_1_hcp_model_data`, `LRX_TABLE` V7 (passed but no longer used for NBRx) |
+| Model | LightGBM Tweedie Round B (`iteration_5_2238/lgb_tweedie/round_B/model_files/`) |
+| Cohorts | C27: prediction month Sep 2026, lookback Aug 2025-Jul 2026. C28: prediction month Oct 2026, lookback Sep 2025-Aug 2026 |
+| Actual NBRx | `KERENDIA_NBRX` of the NBA 3.1 target variable `kerendia_nba_3_1_volume/notebook_output/target_variable/target_variable` (Delta), filtered on `HCP_COHORT_ID` ending in the cohort, `PROVIDER_ID` '0' removed. Total in the target: 10,495 (C27), 11,258 (C28) |
+| Existing writer | `IS_EXISTING_WRITER` of the same target variable: 29,471 (C27) and 30,354 (C28) doctors; 26,953 / 27,695 of them are matched to a territory and enter the optimizer (the others are in `existing_writers_not_found_in_roster` / `..._terr_alignment_not_found`) |
+| Attended | Attended a Kerendia speaker program in the prediction month (`CPH_DB_PROD.ANALYTICS_V2.ANLT_BASE_FACT_EVNT_PRSNL_PROM`), `CALL_FLAG` = Called (attended) / Not Called |
+| Outputs | `.../combined_2026_12_11_new38_prod/speaker_programs_optimization/iteration_5_2238/lgb_tweedie_round_B_best_v1/<c27/c28>/` ("OUT"): `call_metric_backtest_existing_writers`, `call_metric_backtest_new_writers_by_calls`, `nbrx_results_after_optimization_w_pred_value_only_existing_writers` / `..._new_writers`, `top_5k_hcp_df_only_existing_writers` |
+
+"Wrote" = `KERENDIA_NBRX` > 0 in the prediction month. NBRx per HCP = Total Actual NBRx / Total HCPs; Conversion Rate = HCPs who Wrote / Total HCPs. HCP level = BH_ID (a doctor in several territories takes its highest recommendation). Fixed top = `PRESCRIBER_CATEGORY` High; optimizer = Medium.
+
+## 0. Plan size and rule checks
+
+| Check | C27 | C28 |
+| --- | --- | --- |
+| Fixed top existing writers (1 invitation each) | 10,000 rows (9,579 BH_IDs) | 10,000 rows (9,564 BH_IDs) |
+| Existing writers in the plan (BH_ID) | 26,953 | 27,695 |
+| Recommended invitations, existing writers | 13,474 | 13,626 |
+| Recommended invitations, new writers | 13,252 (13,252 BH_IDs) | 13,816 (13,816 BH_IDs) |
+| Max optimizer invitations per territory, existing writers (excl. fixed top) | 22 | 25 |
+| Max new-writer invitations per territory | 82 | 81 |
+| Existing-writer actual NBRx in the grid = target sum for these HCPs | 7,571 = 7,571 | 8,420 = 8,420 |
+
+Optimizer invitations for existing writers outside the fixed top: 3,474 (C27) / 3,626 (C28), at most 22 / 25 per territory (no territory limit; national budget). New writers: national 20% of candidates, no territory limit. The fixed top rows all have exactly 1 invitation. The existing-writer NBRx in the grid equals the target-variable `KERENDIA_NBRX` summed over the same HCPs, and every HCP in the plan has `IS_EXISTING_WRITER` = true.
+
+## 1. Existing writers (uncapped)
+
+Source: `OUT/<cohort>/call_metric_backtest_existing_writers`. Group 1 = 0 recommended invitations; Group 2 = 1 or more, including the fixed top.
+
+### C27
+
+**Group 1: Recommended Invitations = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| ATTENDED | 7 | 3 | 3 | 0.429 | 42.86% |
+| NOT ATTENDED | 13,893 | 707 | 781 | 0.056 | 5.09% |
+| **Total** | **13,900** | **710** | **784** | **0.056** | **5.11%** |
+
+**Group 2: Recommended Invitations > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| ATTENDED | 22 | 13 | 48 | 2.182 | 59.09% |
+| NOT ATTENDED | 13,031 | 3,927 | 6,739 | 0.517 | 30.14% |
+| **Total** | **13,053** | **3,940** | **6,787** | **0.520** | **30.18%** |
+
+Group 2 split: fixed top (High) vs optimizer (Medium)
+
+| Segment | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| Fixed top | ATTENDED | 20 | 12 | 47 | 2.350 | 60.00% |
+| Fixed top | NOT ATTENDED | 9,559 | 3,556 | 6,285 | 0.657 | 37.20% |
+| Optimizer | ATTENDED | 2 | 1 | 1 | 0.500 | 50.00% |
+| Optimizer | NOT ATTENDED | 3,472 | 371 | 454 | 0.131 | 10.69% |
+
+### C28
+
+**Group 1: Recommended Invitations = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| ATTENDED | 31 | 1 | 2 | 0.065 | 3.23% |
+| NOT ATTENDED | 14,474 | 795 | 910 | 0.063 | 5.49% |
+| **Total** | **14,505** | **796** | **912** | **0.063** | **5.49%** |
+
+**Group 2: Recommended Invitations > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| ATTENDED | 64 | 25 | 42 | 0.656 | 39.06% |
+| NOT ATTENDED | 13,126 | 4,239 | 7,466 | 0.569 | 32.29% |
+| **Total** | **13,190** | **4,264** | **7,508** | **0.569** | **32.33%** |
+
+Group 2 split: fixed top (High) vs optimizer (Medium)
+
+| Segment | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| Fixed top | ATTENDED | 48 | 19 | 35 | 0.729 | 39.58% |
+| Fixed top | NOT ATTENDED | 9,516 | 3,781 | 6,940 | 0.729 | 39.73% |
+| Optimizer | ATTENDED | 16 | 6 | 7 | 0.438 | 37.50% |
+| Optimizer | NOT ATTENDED | 3,610 | 458 | 526 | 0.146 | 12.69% |
+
+## 2. New writers (0 and 1+ recommended invitations, by writer type)
+
+Source: `OUT/<cohort>/call_metric_backtest_new_writers_by_calls`. One row per BH_ID. Reactivated = Kerendia claim at any time up to the end of the lookback; brand new = never.
+
+### C27
+
+**Group 1: Recommended Invitations = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | ATTENDED | 46 | 2 | 2 | 0.043 | 4.35% |
+| All new writers | NOT ATTENDED | 52,958 | 714 | 782 | 0.015 | 1.35% |
+| **All new writers** | **Total** | **53,004** | **716** | **784** | **0.015** | **1.35%** |
+| Reactivated | ATTENDED | 11 | 1 | 1 | 0.091 | 9.09% |
+| Reactivated | NOT ATTENDED | 18,761 | 292 | 313 | 0.017 | 1.56% |
+| **Reactivated** | **Total** | **18,772** | **293** | **314** | **0.017** | **1.56%** |
+| Brand new | ATTENDED | 35 | 1 | 1 | 0.029 | 2.86% |
+| Brand new | NOT ATTENDED | 34,197 | 422 | 469 | 0.014 | 1.23% |
+| **Brand new** | **Total** | **34,232** | **423** | **470** | **0.014** | **1.24%** |
+
+**Group 2: Recommended Invitations > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | ATTENDED | 21 | 6 | 11 | 0.524 | 28.57% |
+| All new writers | NOT ATTENDED | 13,231 | 748 | 905 | 0.068 | 5.65% |
+| **All new writers** | **Total** | **13,252** | **754** | **916** | **0.069** | **5.69%** |
+| Reactivated | ATTENDED | 13 | 3 | 4 | 0.308 | 23.08% |
+| Reactivated | NOT ATTENDED | 7,563 | 437 | 517 | 0.068 | 5.78% |
+| **Reactivated** | **Total** | **7,576** | **440** | **521** | **0.069** | **5.81%** |
+| Brand new | ATTENDED | 8 | 3 | 7 | 0.875 | 37.50% |
+| Brand new | NOT ATTENDED | 5,668 | 311 | 388 | 0.068 | 5.49% |
+| **Brand new** | **Total** | **5,676** | **314** | **395** | **0.070** | **5.53%** |
+
+### C28
+
+**Group 1: Recommended Invitations = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | ATTENDED | 77 | 2 | 2 | 0.026 | 2.60% |
+| All new writers | NOT ATTENDED | 55,185 | 658 | 731 | 0.013 | 1.19% |
+| **All new writers** | **Total** | **55,262** | **660** | **733** | **0.013** | **1.19%** |
+| Reactivated | ATTENDED | 19 | 1 | 1 | 0.053 | 5.26% |
+| Reactivated | NOT ATTENDED | 19,172 | 257 | 280 | 0.015 | 1.34% |
+| **Reactivated** | **Total** | **19,191** | **258** | **281** | **0.015** | **1.34%** |
+| Brand new | ATTENDED | 58 | 1 | 1 | 0.017 | 1.72% |
+| Brand new | NOT ATTENDED | 36,013 | 401 | 451 | 0.013 | 1.11% |
+| **Brand new** | **Total** | **36,071** | **402** | **452** | **0.013** | **1.11%** |
+
+**Group 2: Recommended Invitations > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | ATTENDED | 50 | 5 | 6 | 0.120 | 10.00% |
+| All new writers | NOT ATTENDED | 13,766 | 731 | 907 | 0.066 | 5.31% |
+| **All new writers** | **Total** | **13,816** | **736** | **913** | **0.066** | **5.33%** |
+| Reactivated | ATTENDED | 22 | 4 | 4 | 0.182 | 18.18% |
+| Reactivated | NOT ATTENDED | 7,983 | 454 | 535 | 0.067 | 5.69% |
+| **Reactivated** | **Total** | **8,005** | **458** | **539** | **0.067** | **5.72%** |
+| Brand new | ATTENDED | 28 | 1 | 2 | 0.071 | 3.57% |
+| Brand new | NOT ATTENDED | 5,783 | 277 | 372 | 0.064 | 4.79% |
+| **Brand new** | **Total** | **5,811** | **278** | **374** | **0.064** | **4.78%** |
+
+## 3. Change vs the previous version
+
+Previous = previous best_v1 run 143295590056987 (same settings; numbers from the previous version below, outputs overwritten), with NBRx from the V7 Rx table. Latest = this rerun. Change = latest - previous.
+
+| Metric | Cohort | Previous | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Existing writers in the plan | C27 | 26,953 | 26,953 | +0 (+0.0%) |
+| Existing-writer actual NBRx (all) | C27 | 6,871 | 7,571 | +700 (+10.2%) |
+| Group 2 existing writers (HCPs) | C27 | 13,053 | 13,053 | +0 (+0.0%) |
+| Group 2 HCPs who wrote | C27 | 3,680 | 3,940 | +260 (+7.1%) |
+| **Group 2 actual NBRx** | C27 | 6,145 | 6,787 | **+642 (+10.4%)** |
+| Group 2 conversion rate | C27 | 28.19% | 30.18% | +1.99 pts |
+| New writers with 1+ invitations (HCPs / wrote / NBRx) | C27 | see previous version | 13,252 / 754 / 916 | - |
+| Existing writers in the plan | C28 | 27,695 | 27,695 | +0 (+0.0%) |
+| Existing-writer actual NBRx (all) | C28 | 9,605 | 8,420 | -1,185 (-12.3%) |
+| Group 2 existing writers (HCPs) | C28 | 13,190 | 13,190 | +0 (+0.0%) |
+| Group 2 HCPs who wrote | C28 | 4,612 | 4,264 | -348 (-7.5%) |
+| **Group 2 actual NBRx** | C28 | 8,564 | 7,508 | **-1,056 (-12.3%)** |
+| Group 2 conversion rate | C28 | 34.97% | 32.33% | -2.64 pts |
+| New writers with 1+ invitations (HCPs / wrote / NBRx) | C28 | see previous version | 13,816 / 736 / 913 | - |
+
+The existing-writer population and the plan are the same as before. The other differences come from the NBRx source: the target variable gives more existing-writer NBRx than V7 in C27 (7,571 vs 6,871) and fewer in C28 (8,420 vs 9,605).
+
+---
+
+*Previous version (before the 18 Dec 2026 target-variable rerun), kept for reference:*
+
 # Speaker program plan backtest with actual NBRx, full new plan best_v1 (C27 and C28)
 
 *Written:* 17 Dec 2026, layout aligned with `f2f_optimization_results.md` on 18 Dec 2026. Results of the **full new plan** (`OPT_SUFFIX` = best_v1) for the Speaker program channel: fixed top 10,000 rows, optimizer picks 20% of the other existing writers and 20% of new-writer candidates, national budget, no territory limit. Section 3 compares with the 16 Dec plan (same model, NBA 3.0 rules). The comparison with NBA 3.0 is in `14_Speaker_Programs_Optimization_NBA_3_0/speaker_programs_optimization_comparison_nba_3_0_vs_3_1.md`.

@@ -1,3 +1,185 @@
+# HQ email plan backtest with actual NBRx from the target variable, NBA 3.1 (C27 and C28), rerun 18 Dec 2026
+
+*Written:* 18 Dec 2026. Rerun of all steps (01-05) with **actual NBRx and the existing-writer flag taken from the NBA 3.1 target variable** instead of the V7 Rx table, and with the same job parameters for NBA 3.0 and NBA 3.1 (fixed top 10,000). Each version uses its own model. The previous version of this file is kept unchanged below the line *Previous version*.
+
+## Run and definitions
+
+| Item | Value |
+| --- | --- |
+| Job / run | Job 484870218088653, run 873230397126555 (18 Dec 2026, 11:01-11:30 UTC, all 20 tasks SUCCESS); all parameters passed explicitly, job defaults unchanged |
+| Job parameters | `RUN_NAME` combined_2026_12_11_new38_prod, `SMOKE_HCPS` 0, `OPT_SUFFIX` best_v1, `CHANNEL` hq_email, `TOP_FIXED_EXISTING_WRITERS` 10000, `EW_TERR_CALL_LIMIT` 28, `NW_SELECTION` top_pred, `NW_TERR_CALL_LIMIT` 11, `NW_CALL_BUDGET` 10000 (existing-writer budget 20,000 from `CHANNEL_RULES`), `SCENARIO_CALLS` 0,1,3,6, `MODEL_DIR` `iteration_5_2238/lgb_tweedie/round_B/model_files/`, `FEATURE_DATA` `iteration_5_2238/model_data/kerendia_nba_3_1_hcp_model_data`, `LRX_TABLE` V7 (passed but no longer used for NBRx) |
+| Model | LightGBM Tweedie Round B (`iteration_5_2238/lgb_tweedie/round_B/model_files/`) |
+| Cohorts | C27: prediction month Sep 2026, lookback Aug 2025-Jul 2026. C28: prediction month Oct 2026, lookback Sep 2025-Aug 2026 |
+| Actual NBRx | `KERENDIA_NBRX` of the NBA 3.1 target variable `kerendia_nba_3_1_volume/notebook_output/target_variable/target_variable` (Delta), filtered on `HCP_COHORT_ID` ending in the cohort, `PROVIDER_ID` '0' removed. Total in the target: 10,495 (C27), 11,258 (C28) |
+| Existing writer | `IS_EXISTING_WRITER` of the same target variable: 29,471 (C27) and 30,354 (C28) doctors; 26,953 / 27,695 of them are matched to a territory and enter the optimizer (the others are in `existing_writers_not_found_in_roster` / `..._terr_alignment_not_found`) |
+| Emailed | Got at least one HQ email in the prediction month, `CALL_FLAG` = Called (emailed) / Not Called |
+| Outputs | `.../combined_2026_12_11_new38_prod/hq_email_optimization/iteration_5_2238/lgb_tweedie_round_B_best_v1/<c27/c28>/` ("OUT"): `call_metric_backtest_existing_writers`, `call_metric_backtest_new_writers_by_calls`, `nbrx_results_after_optimization_w_pred_value_only_existing_writers` / `..._new_writers`, `top_5k_hcp_df_only_existing_writers` |
+
+"Wrote" = `KERENDIA_NBRX` > 0 in the prediction month. NBRx per HCP = Total Actual NBRx / Total HCPs; Conversion Rate = HCPs who Wrote / Total HCPs. HCP level = BH_ID (a doctor in several territories takes its highest recommendation). Fixed top = `PRESCRIBER_CATEGORY` High; optimizer = Medium.
+
+## 0. Plan size and rule checks
+
+| Check | C27 | C28 |
+| --- | --- | --- |
+| Fixed top existing writers (1 email each) | 10,000 rows (9,590 BH_IDs) | 10,000 rows (9,570 BH_IDs) |
+| Existing writers in the plan (BH_ID) | 26,953 | 27,695 |
+| Recommended emails, existing writers | 22,728 | 22,731 |
+| Recommended emails, new writers | 5,137 (5,065 BH_IDs) | 5,137 (5,065 BH_IDs) |
+| Max optimizer emails per territory, existing writers (excl. fixed top) | 28 | 28 |
+| Max new-writer emails per territory | 11 | 11 |
+| Existing-writer actual NBRx in the grid = target sum for these HCPs | 7,571 = 7,571 | 8,420 = 8,420 |
+
+Optimizer emails for existing writers outside the fixed top: 12,728 (C27) / 12,731 (C28), at most 28 / 28 per territory (limit: 28). New writers: top 11 per territory, budget 10,000 (not reached; the 11-per-territory limit binds). The fixed top rows all have exactly 1 email. The existing-writer NBRx in the grid equals the target-variable `KERENDIA_NBRX` summed over the same HCPs, and every HCP in the plan has `IS_EXISTING_WRITER` = true.
+
+## 1. Existing writers (uncapped)
+
+Source: `OUT/<cohort>/call_metric_backtest_existing_writers`. Group 1 = 0 recommended emails; Group 2 = 1 or more, including the fixed top.
+
+### C27
+
+**Group 1: Recommended Emails = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| EMAILED | 4,272 | 278 | 319 | 0.075 | 6.51% |
+| NOT EMAILED | 3,694 | 198 | 228 | 0.062 | 5.36% |
+| **Total** | **7,966** | **476** | **547** | **0.069** | **5.98%** |
+
+**Group 2: Recommended Emails > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| EMAILED | 8,392 | 2,076 | 3,546 | 0.423 | 24.74% |
+| NOT EMAILED | 10,595 | 2,098 | 3,478 | 0.328 | 19.80% |
+| **Total** | **18,987** | **4,174** | **7,024** | **0.370** | **21.98%** |
+
+Group 2 split: fixed top (High) vs optimizer (Medium)
+
+| Segment | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| Fixed top | EMAILED | 4,985 | 1,841 | 3,274 | 0.657 | 36.93% |
+| Fixed top | NOT EMAILED | 4,605 | 1,723 | 3,041 | 0.660 | 37.42% |
+| Optimizer | EMAILED | 3,407 | 235 | 272 | 0.080 | 6.90% |
+| Optimizer | NOT EMAILED | 5,990 | 375 | 437 | 0.073 | 6.26% |
+
+### C28
+
+**Group 1: Recommended Emails = 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| EMAILED | 5,817 | 429 | 497 | 0.085 | 7.37% |
+| NOT EMAILED | 2,721 | 156 | 180 | 0.066 | 5.73% |
+| **Total** | **8,538** | **585** | **677** | **0.079** | **6.85%** |
+
+**Group 2: Recommended Emails > 0**
+
+| CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|
+| EMAILED | 10,458 | 2,643 | 4,753 | 0.454 | 25.27% |
+| NOT EMAILED | 8,699 | 1,832 | 2,990 | 0.344 | 21.06% |
+| **Total** | **19,157** | **4,475** | **7,743** | **0.404** | **23.36%** |
+
+Group 2 split: fixed top (High) vs optimizer (Medium)
+
+| Segment | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| Fixed top | EMAILED | 5,836 | 2,346 | 4,413 | 0.756 | 40.20% |
+| Fixed top | NOT EMAILED | 3,734 | 1,472 | 2,580 | 0.691 | 39.42% |
+| Optimizer | EMAILED | 4,622 | 297 | 340 | 0.074 | 6.43% |
+| Optimizer | NOT EMAILED | 4,965 | 360 | 410 | 0.083 | 7.25% |
+
+## 2. New writers (0 and 1+ recommended emails, by writer type)
+
+Source: `OUT/<cohort>/call_metric_backtest_new_writers_by_calls`. One row per BH_ID. Reactivated = Kerendia claim at any time up to the end of the lookback; brand new = never.
+
+### C27
+
+**Group 1: Recommended Emails = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | EMAILED | 12,681 | 306 | 350 | 0.028 | 2.41% |
+| All new writers | NOT EMAILED | 18,913 | 462 | 524 | 0.028 | 2.44% |
+| **All new writers** | **Total** | **31,594** | **768** | **874** | **0.028** | **2.43%** |
+| Reactivated | EMAILED | 6,749 | 166 | 184 | 0.027 | 2.46% |
+| Reactivated | NOT EMAILED | 8,070 | 203 | 230 | 0.029 | 2.52% |
+| **Reactivated** | **Total** | **14,819** | **369** | **414** | **0.028** | **2.49%** |
+| Brand new | EMAILED | 5,932 | 140 | 166 | 0.028 | 2.36% |
+| Brand new | NOT EMAILED | 10,843 | 259 | 294 | 0.027 | 2.39% |
+| **Brand new** | **Total** | **16,775** | **399** | **460** | **0.027** | **2.38%** |
+
+**Group 2: Recommended Emails > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | EMAILED | 2,186 | 196 | 246 | 0.113 | 8.97% |
+| All new writers | NOT EMAILED | 2,879 | 252 | 310 | 0.108 | 8.75% |
+| **All new writers** | **Total** | **5,065** | **448** | **556** | **0.110** | **8.85%** |
+| Reactivated | EMAILED | 1,556 | 139 | 162 | 0.104 | 8.93% |
+| Reactivated | NOT EMAILED | 1,741 | 150 | 182 | 0.105 | 8.62% |
+| **Reactivated** | **Total** | **3,297** | **289** | **344** | **0.104** | **8.77%** |
+| Brand new | EMAILED | 630 | 57 | 84 | 0.133 | 9.05% |
+| Brand new | NOT EMAILED | 1,138 | 102 | 128 | 0.112 | 8.96% |
+| **Brand new** | **Total** | **1,768** | **159** | **212** | **0.120** | **8.99%** |
+
+### C28
+
+**Group 1: Recommended Emails = 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | EMAILED | 15,363 | 366 | 432 | 0.028 | 2.38% |
+| All new writers | NOT EMAILED | 17,086 | 392 | 462 | 0.027 | 2.29% |
+| **All new writers** | **Total** | **32,449** | **758** | **894** | **0.028** | **2.34%** |
+| Reactivated | EMAILED | 7,760 | 202 | 227 | 0.029 | 2.60% |
+| Reactivated | NOT EMAILED | 7,470 | 179 | 208 | 0.028 | 2.40% |
+| **Reactivated** | **Total** | **15,230** | **381** | **435** | **0.029** | **2.50%** |
+| Brand new | EMAILED | 7,603 | 164 | 205 | 0.027 | 2.16% |
+| Brand new | NOT EMAILED | 9,616 | 213 | 254 | 0.026 | 2.22% |
+| **Brand new** | **Total** | **17,219** | **377** | **459** | **0.027** | **2.19%** |
+
+**Group 2: Recommended Emails > 0**
+
+| WRITER_TYPE | CALL_STATUS | Total HCPs | HCPs who Wrote Kerendia | Total Actual NBRx | NBRx per HCP | Conversion Rate |
+|---|---|---|---|---|---|---|
+| All new writers | EMAILED | 2,682 | 226 | 289 | 0.108 | 8.43% |
+| All new writers | NOT EMAILED | 2,383 | 198 | 239 | 0.100 | 8.31% |
+| **All new writers** | **Total** | **5,065** | **424** | **528** | **0.104** | **8.37%** |
+| Reactivated | EMAILED | 1,873 | 157 | 184 | 0.098 | 8.38% |
+| Reactivated | NOT EMAILED | 1,497 | 129 | 151 | 0.101 | 8.62% |
+| **Reactivated** | **Total** | **3,370** | **286** | **335** | **0.099** | **8.49%** |
+| Brand new | EMAILED | 809 | 69 | 105 | 0.130 | 8.53% |
+| Brand new | NOT EMAILED | 886 | 69 | 88 | 0.099 | 7.79% |
+| **Brand new** | **Total** | **1,695** | **138** | **193** | **0.114** | **8.14%** |
+
+## 3. Change vs the previous version
+
+Previous = previous best_v1 run 664565266035964 (same settings; numbers from the previous version below, outputs overwritten), with NBRx from the V7 Rx table. Latest = this rerun. Change = latest - previous.
+
+| Metric | Cohort | Previous | Latest | Change |
+| --- | --- | --- | --- | --- |
+| Existing writers in the plan | C27 | 26,953 | 26,953 | +0 (+0.0%) |
+| Existing-writer actual NBRx (all) | C27 | 6,871 | 7,571 | +700 (+10.2%) |
+| Group 2 existing writers (HCPs) | C27 | 18,987 | 18,987 | +0 (+0.0%) |
+| Group 2 HCPs who wrote | C27 | 3,909 | 4,174 | +265 (+6.8%) |
+| **Group 2 actual NBRx** | C27 | 6,377 | 7,024 | **+647 (+10.1%)** |
+| Group 2 conversion rate | C27 | 20.59% | 21.98% | +1.40 pts |
+| New writers with 1+ emails (HCPs / wrote / NBRx) | C27 | see previous version | 5,065 / 448 / 556 | - |
+| Existing writers in the plan | C28 | 27,695 | 27,695 | +0 (+0.0%) |
+| Existing-writer actual NBRx (all) | C28 | 9,605 | 8,420 | -1,185 (-12.3%) |
+| Group 2 existing writers (HCPs) | C28 | 19,157 | 19,157 | +0 (+0.0%) |
+| Group 2 HCPs who wrote | C28 | 4,858 | 4,475 | -383 (-7.9%) |
+| **Group 2 actual NBRx** | C28 | 8,842 | 7,743 | **-1,099 (-12.4%)** |
+| Group 2 conversion rate | C28 | 25.36% | 23.36% | -2.00 pts |
+| New writers with 1+ emails (HCPs / wrote / NBRx) | C28 | see previous version | 5,065 / 424 / 528 | - |
+
+The existing-writer population and the plan are the same as before. The other differences come from the NBRx source: the target variable gives more existing-writer NBRx than V7 in C27 (7,571 vs 6,871) and fewer in C28 (8,420 vs 9,605).
+
+---
+
+*Previous version (before the 18 Dec 2026 target-variable rerun), kept for reference:*
+
 # HQ email plan backtest with actual NBRx, full new plan best_v1 (C27 and C28)
 
 *Written:* 17 Dec 2026, layout aligned with `f2f_optimization_results.md` on 18 Dec 2026. Results of the **full new plan** (`OPT_SUFFIX` = best_v1) for the HQ email channel: fixed top 10,000 rows at 1 email, up to 28 optimizer emails per territory for existing writers; top 11 per territory by predicted NBRx, 1 email each, for new writers. Section 3 compares with the 16 Dec plan (same model, NBA 3.0 rules). The comparison with NBA 3.0 is in `15_HQ_Email_Optimization_NBA_3_0/hq_email_optimization_comparison_nba_3_0_vs_3_1.md`.

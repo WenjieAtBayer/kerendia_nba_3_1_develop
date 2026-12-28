@@ -609,8 +609,12 @@ and is **not** used by V7; its extra groups (loop/thiazide/K-sparing diuretics, 
 vasodilators/rate control, calcimimetics, CKD symptom mgmt, glucagon rescue, insulin devices, T1D disease-modifying) are not in V7.
 
 **Switch From (74 + null) / Add On To (72 + null):** Still use the V6 basket group names (e.g. `JARDIANCE`,
-`CALCIUM CHANNEL BLOCKERS AND COMBOS`, `ENTRESTO` for brand and generic), unchanged V6 step 2.2 logic. They represent the drug
-the patient switched from or added the current drug on top of, respectively.
+`CALCIUM CHANNEL BLOCKERS AND COMBOS`, `ENTRESTO` for brand and generic) and V6 step 2.2 rules, except that since Dec 2026
+prior therapy is ranked per claim instead of per patient-day (`SWITCH_LOGIC = per_claim`, full V7 history rebuilt Dec 11-12 2026).
+V6 left one of two same-day basket claims unclassified, so V7 now has more Switch (about 1.34-1.42x V6 TRx) and Add-on
+(about 1.26-1.37x) claims; Kerendia NBRx with neither fell from 24-39% (V6) to 16-28% (V7) per year. They represent the drug
+the patient switched from or added the current drug on top of, respectively. Feature tables built before Dec 12 2026 used the
+old ranking and must be rebuilt.
 
 ### 6.3 Cardinality Drift Detection
 

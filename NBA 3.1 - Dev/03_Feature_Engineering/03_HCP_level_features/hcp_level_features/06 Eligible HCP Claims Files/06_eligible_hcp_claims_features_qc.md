@@ -2,6 +2,7 @@
 
 **QC status:** DONE, 2026-11-27 (plan: `06_eligible_hcp_claims_features_qc_plan.md`)  
 **Verdict:** PASS with actions. The notebook computes what it says: all 217 features were recomputed independently from the Rx pull + patient tables with 0 differences (331.5M stage / window / `RUNNING_` / dialysis cells and 76 DM / HF count columns over every NPI x cohort; `PCT_` checked by formula). Grain, cohorts, windows, invariants and fill rate are clean. Open: the eligibility input `pj_pat_sglt2_filter_m` is the stale version flagged by readiness section 4 (77% eligible patient-months), so every eligible-based feature must be rebuilt after the PJ06 re-run (F1); rejected-only Rx claims are counted (F2); provider mapping gaps (F3); run not flagged as run of record (F4); stale doc text (F5); NBA-team drift sign-off.  
+**Update 2026-12-04 (validation re-run, section 12):** PJ01-PJ06 + NB06 re-run as `validation_2026_12_04` (9 test NPIs) with the C1 / C11 PJ06 code and the V2 claim-type flags. All 289 count / `PCT_` / dialysis columns recomputed independently with 0 differences (246 rows); invariants 0 violations. F1 is resolved for the validation run only; the full-run tables (`full_2026_11_16_*`) still use the stale input until a full run.  
 **QC run:** 2026-11-27, serverless (Genie Code scratch session), on the output written 2026-11-17 06:18 (`PULL_DT` 2026-11-17, job 1010893614518587, run `full_2026_11_16`). Notebook re-run during QC: **no**. Evidence = read-only queries only; no notebook or table changed.
 
 Rule source = `Feature_Evaluation/05_Feature_Views/NBA_3_1_LAAD_Feature_Views_Readiness_Plan.md` ("readiness"), section 6 (contender views, 6.1 bridge, 6.2 CKD stage) plus sections 4, 5.3 and 5.4. Section 7 (work plan) is out of scope. Developer rules: `NBA_3_1_Eligible_HCP_Features_Plan.md` ("plan"), `NBA_3_1_Eligible_HCP_Features_Client_Summary.md` ("summary"). `<S>` = `ph-com-ai-us-prod-catalog-2553213839599380.kerendia_nba_3_1`.
@@ -174,7 +175,7 @@ Edge days: covered by the full recompute (Q3, calendar month buckets; 0 mismatch
 
 | # | Finding | Severity | Action / owner | Status |
 | --- | --- | --- | --- | --- |
-| F1 | Eligibility input `full_2026_11_16_pj_pat_sglt2_filter_m` is the stale version (mean flag 0.7697 vs 18.5% with the current PJ06 code, readiness 4 / 6.3). All eligible-based features (all except `TOTAL_RX_PATIENTS*`, `TOTAL_RX_PATIENTS_*`, `PCT_RX_PATIENTS_*`, `DIALYSIS_FLAG`) will change | Blocker for V6 and for using the eligible features in feature selection | Re-run PJ06 with the C1 fix, then NB06 into a new run; re-run this QC (Q3 / Q10 queries can be reused) / pipeline owner | Open |
+| F1 | Eligibility input `full_2026_11_16_pj_pat_sglt2_filter_m` is the stale version (mean flag 0.7697 vs 18.5% with the current PJ06 code, readiness 4 / 6.3). All eligible-based features (all except `TOTAL_RX_PATIENTS*`, `TOTAL_RX_PATIENTS_*`, `PCT_RX_PATIENTS_*`, `DIALYSIS_FLAG`) will change | Blocker for V6 and for using the eligible features in feature selection | Re-run PJ06 with the C1 fix, then NB06 into a new run; re-run this QC (Q3 / Q10 queries can be reused) / pipeline owner | Resolved in `validation_2026_12_04` (section 12); open for the full run |
 | F2 | Rejected claims counted: 3.37% of eligible patient-months come only from rejected Rx claims (readiness 5.3 / R1, V2) | Fix or doc | Decide: keep ("patients seen") or count paid + reversed only; document in the plan / NBA team | Open |
 | F3 | Provider copy: 3,001 rows with null `PROVIDER_ID`, +1,222 rows vs NPI table, 42 IDs outside the universe, 310 universe IDs without a row. Causes not re-measured here; summary attributes them to the 3.0 mapping | Fix | Apply the agreed mapping fix (same rule in all six HCP notebooks) / pipeline owner | Open (known) |
 | F4 | `run_registry`: `full_2026_11_16` `IS_RUN_OF_RECORD` = False | Doc | Set the run of record once F1 is resolved / NBA team | Open |
@@ -192,4 +193,34 @@ Edge days: covered by the full recompute (Q3, calendar month buckets; 0 mismatch
 | QC by / date | Genie Code for Saurabh Modi, 2026-11-27 |
 | O5 and drift review (NBA team) / date | |
 | Reviewed by / date | |
-| Next | Resolve F1 (PJ06 re-run, then NB06) and re-run Q3 / Q10 / Q7; decide F2 |
+| Next | Full run with the 2026-12-04 code (resolves F1 for the full universe), then repeat section 12 on it; decide F2 |
+
+## 12. Re-check after the PJ06 C1 re-run (2026-12-04, validation)
+
+**Run:** job 1010893614518587, run 468071557095994 (3 repairs), tasks PJ01-PJ06 + NB06, `VALIDATION_MODE` true, `RUN_OUTPUT_DIR` `validation_2026_12_04`, `STORAGE_MODE` uc, branch `patch/combine/hcp-features`. Baseline for comparison: `validation_2026_11_16_uc` (same 9 test NPIs, pre-C1 code). Evidence = read-only queries on the written tables.
+
+**Code fixed during the run (committed 2026-12-04 together with this section, branch `patch/combine/hcp-features`):**
+
+| Notebook | Change | Why |
+| --- | --- | --- |
+| PJ03 `03_patient_journey_rx`, cell 46 | `builtins.max` in `check_claim_type_flags` | `00_connection` imports `pyspark.sql.functions *`, which hides Python `max` (TypeError) |
+| PJ06 `06_patient_journey_combine_3_1`, cell 6 | Lab / Dx pulls read with `read_delta` | `spark.read.format("delta").load` fails on a UC table name |
+| `00_cohort_config` | `HCP_LATEST_FULL_RUN` default `full_2026_11_16` | `full_2026_11_13` pulls are not in UC; validation PJ06 reads the full-run lab / Dx pulls |
+| PJ06, cell 10 | Reference table `PJ06_REF_TABLE`, default `validation_2026_11_16_uc_pj_pat_sglt2_filter_m` | The undated 3.0 table in the 3.0 `query_output/` no longer exists |
+
+**Checks re-run (only what changed):**
+
+| Q | Check | Result | Pass |
+| --- | --- | --- | --- |
+| Q1 | Grain | NPI table 246 rows = 246 distinct `NPI_NUMBER` x `COHORT_ID`, 0 null NPI, 9 NPIs (= 9 in the Rx pull), 28 cohorts. Provider table 246 rows, 0 null `PROVIDER_ID`. 9 x 28 = 252: the 6 missing NPI x cohort rows have no eligible patient-month up to the cutoff (independent recount gives the same 246 keys; F9) | Yes |
+| Q3 / Q10 | Independent recompute | From `validation_2026_12_04_pull_rx_hcp` (>= 2023-01-01) + `_pj_pat_sglt2_filter_m` + `_pj_dm_hf_flags` + `_pj_px`: all 289 columns (count, `RUNNING_`, `PCT_`, `_APPROVED`, DM / HF, `DIALYSIS_FLAG`) on 246 rows = 71,094 cells, 0 differences; 0 rows only in one side | Yes |
+| Q4 | Eligibility input (V6) | Patient table: 148,262 patient-months, 4,434 patients, 2023-01 .. 2026-10; mean `ELIGIBLE_PATIENT_FLAG` 0.3416 (baseline 0.8972). New flags: `ELIGIBLE_CKD_T2D` 45,887, `ELIGIBLE_CKD_T1D` 670, `ELIGIBLE_HF` 9,513; `ELIGIBLE_PATIENT_FLAG` = max of the three on every row (0 mismatches). Stage 5 (lab or Dx): 0 eligible. NB06 12M: eligible / Rx patient-months 72,687 / 226,722 = 32.1% (baseline 216,705 / 226,737 = 95.6%) | Yes |
+| Q4 | Claim-type flags (V2) | `pull_rx_hcp` 52,773 rows: `HAS_PD` 43,767, `HAS_RV` 4,028, `HAS_RJ` 4,978, other type 0, `HAS_RJ` != `REJECTION_FLAG` 0. `pull_rx_nps` 317,716 rows: other type 0, mismatch 0. Approved / all eligible (12M) = 96.3%, so 3.7% of the 12M eligible counts come from rejected-only patient-months (F2) | Yes |
+| Q6 / Q10 | V8 HF rule | HF month = month >= month of `HF_FIRST_DATE`, null `HF_TYPE` -> UNKNOWN: 0 differences (in the 289-column recompute). PJ06 `ELIGIBLE_HF`: 0 rows without `HF_FLAG` = 1 or with a type other than `HFPEF_PROXY`; 4,082 patient-months are eligible through HF only. NB06 12M eligible HF 23,384 (baseline 32,944); HFpEF proxy 9,787 (9,920); HFrEF proxy 1,039 (3,738) | Yes (proxy adequacy open) |
+| Q11 | Invariants | 34 rules (GFR / UACR / DM stage sums = total, HF types = HF, DM Rx sum = Rx total, eligible <= Rx, approved <= all, window nesting 1 <= 3 <= 6 <= 12, `RUNNING_` >= 12M, `PCT_` in [0, 1] and not null, `DIALYSIS_FLAG` in {0, 1}): 0 violations | Yes |
+| Q7 | Fill rate (non-zero share, 12M) | Total eligible 96.7% (baseline 94.8%); approved 96.7%; T1D 42.3% (63.5%); HF 92.7% (91.7%); HFpEF proxy 89.0% (86.9%). 9 NPIs only: not a basis for feature selection | Note |
+| Q14 | Values | `DM_TYPE`: T2D, T1D, OTHER, null (-> NONE); `HF_TYPE`: HFPEF_PROXY, HFREF_PROXY, MIXED, UNKNOWN, null (-> UNKNOWN); all in the notebook lists | Yes |
+
+**V9 (T1D + CKD):** NB06 has no T1D x CKD stage column (only `*_DM_TYPE_T1D_*`), and a keyword search of the NB06 code found no T1D x stage logic. The data allow it: eligible T1D patient-months by `GFR_DX_STAGE` in this run = STAGE_3 2 (1 patient), STAGE_4 26 (4), STAGE_UNKNOWN 32 (12). Not built; owner decision (contender QC S4, section 7).
+
+**Not re-checked:** Q2 cohorts, Q5 / Q8 / Q9 feature map, Q12 3.0 comparison, Q13 reproducibility, drift per `DATASET` (unchanged code paths or need a full run). Total 12M Rx patient-months differ by 15 (baseline 226,737 vs 226,722); the cause (likely the new Rx pull) is not investigated.

@@ -3,7 +3,8 @@
 **Status:** DONE, 2026-11-27  
 **Verdict:** Of the 10 in-scope section 6 rows, 7 are confirmed (V1, V2, V6, V7, V8, V10, F9). **V3** is in progress (add-on / switch features being added to NB01 from the PJ01 flags). **V9** is in progress (T1D and CKD sit on different claim rows, so the CKD stage feature for T1D patients is being built), and **F10** is only partly confirmed (trend columns exist only in NB01). V4 / V5 are out of scope (not LAAD). Blockers confirmed: no `CLAIM_TYPE` (V1 paid-only, V2 RV), stale `pj_pat_sglt2_filter_m` (V6), no HCP column on any patient-state table (bridge, V3 / V6 / V7 / V8).  
 **Rule source:** [`NBA_3_1_LAAD_Feature_Views_Readiness_Plan.md`](NBA_3_1_LAAD_Feature_Views_Readiness_Plan.md) ("readiness"), section 6 and 6.1-6.3, with sections 4, 5.1, 5.3 and 5.4 where a view depends on them. Section 7 (work plan) is out of scope: no feature was built.  
-**Method:** read-only. Evidence = (a) the five per-notebook QC files (all DONE 2026-11-27) and (b) fresh spot-check queries run 2026-11-27 on run `full_2026_11_16` in `ph-com-ai-us-prod-catalog-2553213839599380.kerendia_nba_3_1` (`<S>`). No notebook or table was changed.
+**Method:** read-only. Evidence = (a) the five per-notebook QC files (all DONE 2026-11-27) and (b) fresh spot-check queries run 2026-11-27 on run `full_2026_11_16` in `ph-com-ai-us-prod-catalog-2553213839599380.kerendia_nba_3_1` (`<S>`). No notebook or table was changed.  
+**Update 2026-12-04 (validation run `validation_2026_12_04`, 9 test NPIs):** PJ01-PJ06, NB06 and NB02 re-run with the C1 / C11 PJ06 code. V6 and V8 resolved for the validation run only (details below and in `06 Eligible HCP Claims Files/06_eligible_hcp_claims_features_qc.md` section 12); V9 still not built. The full-run tables (`full_2026_11_16_*`) are unchanged until a full run.
 
 Verdict scale: **Confirmed** = the data agrees with the readiness status and blocker; **Partly confirmed** = status holds only in part, or a condition the readiness does not mention was found; **Not confirmed** = the data contradicts the readiness; **In progress** = not in the checked run, being built by the team; **N/A** = out of scope.
 
@@ -106,9 +107,11 @@ Present in Personal Promotional Features Notebooks.
 | --- | --- | --- |
 | `pj_pat_sglt2_filter_m` built before the C1 fix, only `ELIGIBLE_PATIENT_FLAG` | Columns: `PATIENT_ID`, `SVC_DT_M`, `ELIGIBLE_PATIENT_FLAG`, `GFR_UACR_DX_STAGE`, `GFR_DX_STAGE`, `UACR_STAGE`, `HF_FLAG`, `DM_TYPE`, `PULL_DT`: no per-indication flags. Mean flag 0.7697 (06 QC), matching the readiness 77% | Yes |
 | Eligible features downstream are affected | NB06: 140 eligible columns read this table (06 QC F1, blocker). NB02: 24 `ELIGIBLE_PATIENTS` columns read it (02 QC F1, blocker). Both compute correctly from the table (traces 0 mismatches), so the issue is the input | Yes, wider than V6: existing NB02 / NB06 features are affected too |
-| Fix = PJ06 re-run with C1 | Readiness 8 Q8: C11 (variant B) implemented in PJ06, not yet run; next full run writes it | Open |
+| Fix = PJ06 re-run with C1 | Readiness 8 Q8: C11 (variant B) implemented in PJ06, not yet run; next full run writes it | Done in `validation_2026_12_04` (2026-12-04); open for the full run |
+| Re-run result (2026-12-04, validation) | `validation_2026_12_04_pj_pat_sglt2_filter_m`: mean `ELIGIBLE_PATIENT_FLAG` 0.3416 (baseline `validation_2026_11_16_uc` 0.8972); new flags `ELIGIBLE_CKD_T2D` 45,887, `ELIGIBLE_CKD_T1D` 670, `ELIGIBLE_HF` 9,513 patient-months, combined flag = max of the three on every row. NB06: 12M eligible / Rx patient-months 32.1% (baseline 95.6%); 289 columns recomputed independently, 0 differences. NB02: 8 eligible tested columns recomputed, 0 differences; 24 consistency checks (flagged <= tested, eligible tested <= all tested where the all-patients column exists, `PCT_` = flagged / tested; 4 windows x 2 tests), 0 violations; all columns without `ELIGIBLE` in the name (except `PULL_DT`) identical to the baseline; 12M eligible potassium tested 360 (baseline 536), HbA1c tested 85 (147) | Yes (validation only). Per-indication counts in NB02 / NB06 and the bridge are still section 7 work |
 
-**Verdict: Confirmed.** Until the PJ06 re-run, the 164 eligible columns in NB02 + NB06 should not be used in feature selection.
+**Verdict: Confirmed.** Until the PJ06 re-run, the 164 eligible columns in NB02 + NB06 should not be used in feature selection.  
+**Status 2026-12-04:** Resolved in `validation_2026_12_04` (NB06: all 289 columns recompute exactly; NB02: the 8 eligible tested columns recompute exactly, the 16 flag / `PCT_` columns pass consistency checks only). Still open for the full run; the 164 eligible columns of `full_2026_11_16` stay unusable until then.
 
 ### V7 CKD stage mix
 
@@ -127,11 +130,14 @@ Present in Personal Promotional Features Notebooks.
 | Source `pj_dm_hf_flags` + bridge | Patient-level table: `HF_FLAG`, `HF_TYPE`, `HF_FIRST_DATE`, DM flags; no HCP column | Yes |
 | HFpEF-proxy adequacy open | NB06 already counts HF patients by `HF_TYPE` (HFPEF_PROXY / HFREF_PROXY / MIXED / UNKNOWN), 80 HF columns, 0 mismatches (06 QC); 12M HFpEF-proxy non-zero on 91.05% of rows. Adequacy of the proxy not tested | Yes |
 
-**Verdict: Confirmed.** NB06 HF columns can serve as a Track R stand-in, but they also sit on the eligible spine (stale input, V6).
+**Verdict: Confirmed.** NB06 HF columns can serve as a Track R stand-in, but they also sit on the eligible spine (stale input, V6).  
+**Status 2026-12-04 (validation):** HF rule (HF month = month >= `HF_FIRST_DATE` month, null type -> UNKNOWN) recomputed with 0 differences. PJ06 `ELIGIBLE_HF` = HF flag and `HFPEF_PROXY` only (0 exceptions); 4,082 patient-months eligible through HF only. NB06 12M eligible HF 23,384 (baseline 32,944), HFpEF proxy 9,787 (9,920), HFrEF proxy 1,039 (3,738). Proxy adequacy is still an open business question; full run pending.
 
 ### V9 T1D + CKD: "In Progress"
 
 We are looking to add the CKD stage features for T1D patients.
+
+**Status 2026-12-04:** Not built. NB06 has only `*_DM_TYPE_T1D_*` columns (no T1D x stage), and a keyword search of the NB06 code found no T1D x stage logic. The NB06 grain already holds both inputs per patient-month (`DM_TYPE` from `pj_dm_hf_flags`, `GFR_DX_STAGE` from `pj_pat_sglt2_filter_m`), so the patient-level join of S4 is possible there: in `validation_2026_12_04`, eligible T1D patient-months by stage = STAGE_3 2 (1 patient), STAGE_4 26 (4), STAGE_UNKNOWN 32 (12). Needs an owner decision to build.
 
 ### V10 Lab monitoring: "Ready after dedup check"
 

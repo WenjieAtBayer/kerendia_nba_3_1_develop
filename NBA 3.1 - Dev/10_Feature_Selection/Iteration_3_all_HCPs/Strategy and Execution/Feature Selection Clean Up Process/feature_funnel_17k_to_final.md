@@ -343,6 +343,66 @@ Source: `feature_selection_audit.csv`, `statistical_v2/feature_stats_<group>.csv
 
 ---
 
+## Protecting HF, SGLT2 and T1D features (proposal, 2026-12-07)
+
+**Goal.** Bring back heart-failure (HF), SGLT2 and type-1-diabetes (T1D) drug features that the statistical clean-up removed, because they help explain the model for HF-prescribing HCPs. They are **protected in the clean-up only**: no removal rule drops them, but the model step still decides with the usual noise bar. Nothing is force-included in the final list.
+
+**Candidate list:** `feature_selection/_sample_all_hcps_5_train_months/statistical_v2/business_protection/hf_t1d_sglt2_protect_candidates.csv` (volume, run `combined_2026_11_26_full`), 100 features. Columns: feature, drug, indication, `PATIENTS_TOTAL`, category, family, writer and non-writer status / removal rule / fill %, best model rank, any model selection, `PARENT_AT_RISK`, `LOW_FILL_WARNING`.
+
+**Scope**
+
+* **Threshold:** `PATIENTS_TOTAL` of at least 1,000 in the Rx product basket. Club members share one count, so each club is counted once.
+* **HF (HF-specific drugs):** spironolactone, Aldactone, eplerenone, Entresto brand and generic (sacubitril/valsartan), ivabradine, Corlanor, Verquvo, Inpefa, isosorbide dinitrate/hydralazine, plus the MRA class features. Loop diuretics and beta-blockers are not included.
+* **SGLT2:** Farxiga brand, Farxiga generic (dapagliflozin) and Jardiance. Combination products (dapagliflozin/metformin, empagliflozin combos) and other SGLT2 drugs are not included.
+* **T1D:** CGM (FreeStyle Libre, Dexcom), insulin pumps (Omnipod, Tandem, iLet), glucagon (Baqsimi, Gvoke, glucagon kit), rapid-acting insulin (Humalog, Novolog, Fiasp, Admelog, Lyumjev, Apidra). Also four procedure-code (PX) class groups that are not in the Rx basket and so have no patient count: CGM supplies, insulin pump supplies, glucagon injection, rapid-onset insulin. Basal and mixed insulin are not included.
+* **Excluded as under 1,000 patients:** Inspra 442, Carospir 381, BiDil 120, Symlin 688 / 171, Medtronic Guardian 294, Eversense 276.
+* **Not MRA:** `DIURETIC_NON_MRA` and `..._NO_MRA` features (436) contain the MRA token but are not MRA drugs, so they are left out of the MRA class.
+
+**Which features are protected.** A feature is a candidate if it was removed in at least one group, was not constant, and was not a near-copy of a feature of the same drug (that kept feature already carries it). For each drug and feature family (Rx claims, monthly claims, NBRx / NRx / TRx, competitor share, patient first occurrence / recency / frequency), up to 2 are taken: the 12-month / 365-day window first, then running total or first occurrence, then the highest fill share. 863 candidates give 100 protected features.
+
+| Indication | Drug | Patients | Protected | Already kept (both) | Already kept (one group) | Low fill < 1% | Parent at risk |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| HF | Spironolactone | 5,349,989 | 15 | 58 | 57 | 0 | 15 |
+| HF | Aldactone | 1,082 | 13 | 0 | 0 | 9 | 0 |
+| HF | Inpefa | 1,099 | 12 | 0 | 13 | 4 | 0 |
+| HF | Verquvo | 8,715 | 8 | 9 | 9 | 4 | 0 |
+| HF | MRA class | – | 6 | 197 | 66 | 0 | 6 |
+| HF | Entresto brand | 494,207 | 3 | 8 | 6 | 0 | 3 |
+| HF | Entresto (brand + generic) | 600,638 | 1 | 37 | 2 | 0 | 1 |
+| HF | Entresto generic | 600,638 | 0 | 5 | 10 | 0 | 0 |
+| HF | Eplerenone | 151,533 | 0 | 13 | 8 | 0 | 0 |
+| HF | Ivabradine | 70,576 | 0 | 4 | 3 | 0 | 0 |
+| HF | Corlanor | 2,504 | 0 | 5 | 2 | 0 | 0 |
+| HF | Isosorbide dinitrate/hydralazine | 4,402 | 0 | 6 | 0 | 0 | 0 |
+| SGLT2 | Farxiga (brand + generic) | 1,362,835 | 8 | 196 | 105 | 0 | 6 |
+| SGLT2 | Farxiga brand | 1,362,835 | 6 | 27 | 3 | 0 | 6 |
+| SGLT2 | Farxiga generic | 1,073,510 | 1 | 44 | 4 | 0 | 0 |
+| SGLT2 | Jardiance | 3,861,300 | 4 | 231 | 100 | 2 | 0 |
+| T1D | Insulin pump class (PX) | – | 4 | 41 | 12 | 3 | 0 |
+| T1D | Rapid insulin class (PX) | – | 4 | 0 | 0 | 4 | 0 |
+| T1D | iLet pump | 2,239 | 4 | 0 | 2 | 0 | 0 |
+| T1D | Tandem pump | 2,856 | 4 | 0 | 3 | 0 | 0 |
+| T1D | CGM class (PX) | – | 3 | 55 | 8 | 1 | 0 |
+| T1D | Glucagon class (PX) | – | 3 | 1 | 2 | 1 | 0 |
+| T1D | FreeStyle Libre CGM | 611,925 | 1 | 4 | 1 | 0 | 1 |
+| T1D | Dexcom, Omnipod, Baqsimi, Gvoke, glucagon kit, Humalog, Novolog, Fiasp, Admelog, Lyumjev, Apidra | 1,156 – 300,181 | 0 | 4 – 7 each | 0 – 2 each | 0 | 0 |
+| **Total** | | | **100** (HF 58, SGLT2 19, T1D 23) | | | **28** | **38** |
+
+Source: `feature_selection_audit.csv`, Rx product basket `Kerendia_Rx_Final_Product_Mapping_2026_11_13.csv`. "Already kept" features need no protection.
+
+* **Most T1D drugs need nothing.** Their features are already kept; protection matters for the small pumps (Tandem, iLet) and the PX class groups.
+* **Low fill.** 28 protected features are non-zero in under 1% of rows (Aldactone, Inpefa, Verquvo, rapid-onset insulin). Protection keeps them as candidates, but the model will probably rank them low. They are flagged `LOW_FILL_WARNING` for review.
+
+**What this cannot say yet (near-copies).** 38 protected features were removed as near-copies of a feature of another drug or class, mostly spironolactone (15), Farxiga (12) and MRA class (6); the parent of each is listed in `PARENT_AT_RISK`. The clean-up places protected features first at the near-copy stage, so in a re-run the unprotected parent (column `PARENT_AT_RISK`) may be removed instead of the protected feature. The counts above come from the saved clean-up statistics. Exact lists and model ranks need a re-run.
+
+**How to apply it (next step, not done).**
+
+1. In `02_nba_3_1_statistical_cleanup`, read the `FEATURE` column of the candidate CSV as a second protected list (next to `PROTECT_CSV` for the NBA 3.0 features) and add it to the protected set. Record it as a separate reason so the two lists can be told apart.
+2. Re-run the clean-up (task `statistical_cleanup` in job `Kerendia NBA 3.1 - Feature selection pipeline by sample`), then model-based selection.
+3. Check which `PARENT_AT_RISK` features were removed, and whether any protected feature beats the noise bar.
+
+---
+
 ## Open points
 
 1. **Inpefa / Verquvo / Corlanor in `OTHERS`.** If the business wants an Inpefa claims feature, it needs its own product group in the Rx product basket, then the claims features rebuilt. Given the small patient numbers, the feature would likely still be near-empty.

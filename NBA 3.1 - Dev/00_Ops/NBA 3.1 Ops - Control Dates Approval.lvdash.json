@@ -1,0 +1,583 @@
+{
+  "datasets": [
+    {
+      "name": "family_dates",
+      "displayName": "Latest run - dates per family",
+      "queryLines": [
+        "SELECT run_id, status, run_date, prediction_month, cohort_cutoff, family, lookback_start, lookback_end, anchor_date, offset_days\n",
+        "FROM `ph-com-ai-us-prod-catalog-2553213839599380`.`kerendia_nba_3_1_ops`.`control_dates`\n",
+        "LATERAL VIEW stack(4, 'claims', claims_lookback_start, claims_lookback_end, claims_anchor_date, claims_offset_days, 'promotional', promotional_lookback_start, promotional_lookback_end, promotional_anchor_date, promotional_offset_days, 'mmit', mmit_lookback_start, mmit_lookback_end, mmit_anchor_date, mmit_offset_days, 'veeva_link', veeva_link_lookback_start, veeva_link_lookback_end, veeva_link_anchor_date, veeva_link_offset_days) f AS family, lookback_start, lookback_end, anchor_date, offset_days\n",
+        "WHERE run_id = (SELECT max(run_id) FROM `ph-com-ai-us-prod-catalog-2553213839599380`.`kerendia_nba_3_1_ops`.`control_dates`)"
+      ]
+    },
+    {
+      "name": "runs",
+      "displayName": "All runs",
+      "queryLines": [
+        "SELECT run_id, status, run_date, prediction_month, cohort_cutoff, promo_offset_source_date, promotional_offset_days, created_at, updated_at\n",
+        "FROM `ph-com-ai-us-prod-catalog-2553213839599380`.`kerendia_nba_3_1_ops`.`control_dates`\n",
+        "ORDER BY run_id DESC"
+      ]
+    },
+    {
+      "name": "freshness",
+      "displayName": "Latest run - source freshness",
+      "queryLines": [
+        "SELECT run_id, family, area, dataset, check_type, source_table, date_column, required_date, max_date, rows_in_window, status, checked_at,\n",
+        "  CASE status WHEN 'FAIL' THEN 1 WHEN 'WARN' THEN 2 ELSE 3 END AS status_order,\n",
+        "  CASE WHEN status = 'FAIL' THEN 1 ELSE 0 END AS is_fail,\n",
+        "  CASE WHEN status = 'WARN' THEN 1 ELSE 0 END AS is_warn,\n",
+        "  CASE WHEN status = 'PASS' THEN 1 ELSE 0 END AS is_pass\n",
+        "FROM `ph-com-ai-us-prod-catalog-2553213839599380`.`kerendia_nba_3_1_ops`.`data_availability_check`\n",
+        "WHERE run_id = (SELECT max(run_id) FROM `ph-com-ai-us-prod-catalog-2553213839599380`.`kerendia_nba_3_1_ops`.`control_dates`)\n",
+        "ORDER BY status_order, family, dataset"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "approval",
+      "displayName": "Approval",
+      "layout": [
+        {
+          "widget": {
+            "name": "instructions",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Kerendia NBA 3.1 Ops - monthly date approval\n",
+                "Review the **latest run** below: lookback start, lookback end and anchor date per date family, and the source freshness check. FAIL blocks approval; WARN is a known non-blocking source.\n",
+                "\n",
+                "**To approve:** open the query [04_nba31_control_dates_approval](/sql/editor/ac59d449-d194-4db0-9244-84b7eef9d794), enter the run_id shown here and run all statements. It refuses a run that is not the latest, not Pending, or has a FAIL.\n",
+                "\n",
+                "**To change dates:** do not edit the table; re-run the job *Kerendia NBA 3.1 Ops - Monthly Date Identification and Approval* with RUN_DATE or PREDICTION_MONTH."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "cnt_fail",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "freshness",
+                  "fields": [
+                    {
+                      "name": "fail",
+                      "expression": "SUM(`is_fail`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "FAIL checks (block approval)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "fail",
+                  "displayName": "FAIL"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cnt_warn",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "freshness",
+                  "fields": [
+                    {
+                      "name": "warn",
+                      "expression": "SUM(`is_warn`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "WARN checks (non-blocking)",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "warn",
+                  "displayName": "WARN"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cnt_pass",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "freshness",
+                  "fields": [
+                    {
+                      "name": "pass",
+                      "expression": "SUM(`is_pass`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "PASS checks",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "pass",
+                  "displayName": "PASS"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cnt_total",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "freshness",
+                  "fields": [
+                    {
+                      "name": "total",
+                      "expression": "COUNT(`dataset`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "frame": {
+                "title": "Sources checked",
+                "showTitle": true
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "total",
+                  "displayName": "Checks"
+                }
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 4,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl_family_dates",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "family_dates",
+                  "fields": [
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "prediction_month",
+                      "expression": "`prediction_month`"
+                    },
+                    {
+                      "name": "family",
+                      "expression": "`family`"
+                    },
+                    {
+                      "name": "lookback_start",
+                      "expression": "`lookback_start`"
+                    },
+                    {
+                      "name": "lookback_end",
+                      "expression": "`lookback_end`"
+                    },
+                    {
+                      "name": "anchor_date",
+                      "expression": "`anchor_date`"
+                    },
+                    {
+                      "name": "offset_days",
+                      "expression": "`offset_days`"
+                    },
+                    {
+                      "name": "cohort_cutoff",
+                      "expression": "`cohort_cutoff`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Latest run: dates per family",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "run_id",
+                    "displayName": "Run ID"
+                  },
+                  {
+                    "fieldName": "status",
+                    "displayName": "Status"
+                  },
+                  {
+                    "fieldName": "prediction_month",
+                    "displayName": "Prediction month"
+                  },
+                  {
+                    "fieldName": "family",
+                    "displayName": "Family"
+                  },
+                  {
+                    "fieldName": "lookback_start",
+                    "displayName": "Lookback start"
+                  },
+                  {
+                    "fieldName": "lookback_end",
+                    "displayName": "Lookback end"
+                  },
+                  {
+                    "fieldName": "anchor_date",
+                    "displayName": "Anchor date"
+                  },
+                  {
+                    "fieldName": "offset_days",
+                    "displayName": "Offset days"
+                  },
+                  {
+                    "fieldName": "cohort_cutoff",
+                    "displayName": "Cohort cutoff"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl_freshness",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "freshness",
+                  "fields": [
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "family",
+                      "expression": "`family`"
+                    },
+                    {
+                      "name": "area",
+                      "expression": "`area`"
+                    },
+                    {
+                      "name": "dataset",
+                      "expression": "`dataset`"
+                    },
+                    {
+                      "name": "check_type",
+                      "expression": "`check_type`"
+                    },
+                    {
+                      "name": "required_date",
+                      "expression": "`required_date`"
+                    },
+                    {
+                      "name": "max_date",
+                      "expression": "`max_date`"
+                    },
+                    {
+                      "name": "rows_in_window",
+                      "expression": "`rows_in_window`"
+                    },
+                    {
+                      "name": "source_table",
+                      "expression": "`source_table`"
+                    },
+                    {
+                      "name": "checked_at",
+                      "expression": "`checked_at`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "Latest run: source freshness (FAIL and WARN first)",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "status",
+                    "displayName": "Status"
+                  },
+                  {
+                    "fieldName": "family",
+                    "displayName": "Family"
+                  },
+                  {
+                    "fieldName": "area",
+                    "displayName": "Area"
+                  },
+                  {
+                    "fieldName": "dataset",
+                    "displayName": "Dataset"
+                  },
+                  {
+                    "fieldName": "check_type",
+                    "displayName": "Check"
+                  },
+                  {
+                    "fieldName": "required_date",
+                    "displayName": "Required date"
+                  },
+                  {
+                    "fieldName": "max_date",
+                    "displayName": "Max date"
+                  },
+                  {
+                    "fieldName": "rows_in_window",
+                    "displayName": "Rows in window"
+                  },
+                  {
+                    "fieldName": "source_table",
+                    "displayName": "Source"
+                  },
+                  {
+                    "fieldName": "checked_at",
+                    "displayName": "Checked at"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 10
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "history",
+      "displayName": "Run history",
+      "layout": [
+        {
+          "widget": {
+            "name": "tbl_runs",
+            "queries": [
+              {
+                "name": "main",
+                "query": {
+                  "datasetName": "runs",
+                  "fields": [
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    },
+                    {
+                      "name": "run_date",
+                      "expression": "`run_date`"
+                    },
+                    {
+                      "name": "prediction_month",
+                      "expression": "`prediction_month`"
+                    },
+                    {
+                      "name": "cohort_cutoff",
+                      "expression": "`cohort_cutoff`"
+                    },
+                    {
+                      "name": "promo_offset_source_date",
+                      "expression": "`promo_offset_source_date`"
+                    },
+                    {
+                      "name": "promotional_offset_days",
+                      "expression": "`promotional_offset_days`"
+                    },
+                    {
+                      "name": "created_at",
+                      "expression": "`created_at`"
+                    },
+                    {
+                      "name": "updated_at",
+                      "expression": "`updated_at`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "frame": {
+                "title": "All runs in control_dates",
+                "showTitle": true
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "run_id",
+                    "displayName": "Run ID"
+                  },
+                  {
+                    "fieldName": "status",
+                    "displayName": "Status"
+                  },
+                  {
+                    "fieldName": "run_date",
+                    "displayName": "Run date"
+                  },
+                  {
+                    "fieldName": "prediction_month",
+                    "displayName": "Prediction month"
+                  },
+                  {
+                    "fieldName": "cohort_cutoff",
+                    "displayName": "Cohort cutoff"
+                  },
+                  {
+                    "fieldName": "promo_offset_source_date",
+                    "displayName": "Latest F2F call"
+                  },
+                  {
+                    "fieldName": "promotional_offset_days",
+                    "displayName": "Promo offset"
+                  },
+                  {
+                    "fieldName": "created_at",
+                    "displayName": "Created"
+                  },
+                  {
+                    "fieldName": "updated_at",
+                    "displayName": "Updated"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 8
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ]
+}

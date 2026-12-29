@@ -49,7 +49,7 @@
                 "\n",
                 "**To approve:** open the query [04_nba31_control_dates_approval](/sql/editor/ac59d449-d194-4db0-9244-84b7eef9d794), enter the run_id shown here and run all statements. It refuses a run that is not the latest, not Pending, or has a FAIL.\n",
                 "\n",
-                "**To change dates:** do not edit the table; re-run the job *Kerendia NBA 3.1 Ops - Monthly Date Identification and Approval* with RUN_DATE or PREDICTION_MONTH."
+                "**To change dates:** in the same query, also fill *prediction_month* (YYYY-MM-01) and/or *promo_offset_days* (1-28); every family's dates are recomputed with the 00_config rules and the freshness check is repeated by 05_approval_check. Leave both blank to approve the dates shown here."
               ]
             }
           },

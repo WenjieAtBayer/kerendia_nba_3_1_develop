@@ -7,8 +7,10 @@
 --        prediction_month  = first day of the month to predict, YYYY-MM-01
 --        promo_offset_days = promotional anchor day, 1-28
 --      Every family's lookback start, lookback end and anchor date (and cohort_cutoff) is recomputed from them
---      with the same rules as 00_config family_dates(): claims, MMIT and Veeva Link end 2 months before the
---      prediction month (offset 0); promotional ends on day promo_offset_days of the month before.
+--      with the same rules as 00_config family_dates(): claims, MMIT and Veeva Link end on the LAST day of the
+--      month 2 months before the prediction month (offset 0) and their anchor date is the day after (first of the
+--      next month); cohort_cutoff is the first day of that end month (CUTOFF_DATE_TS). Promotional ends on day
+--      promo_offset_days of the month before, and its anchor date is that end date.
 --   4. Run ALL statements.
 -- Statement 1 stops with an error (and nothing is updated) if the run is not the latest run, is not Pending,
 -- has no freshness check, has a FAIL freshness result, or an override value is invalid. WARN results are allowed.
@@ -38,20 +40,20 @@ MERGE INTO `ph-com-ai-us-prod-catalog-2553213839599380`.`kerendia_nba_3_1_ops`.`
 USING (
   SELECT run_id, pm AS prediction_month,
     add_months(add_months(pm, -2), -11) AS claims_lookback_start,
-    add_months(pm, -2) AS claims_lookback_end,
-    add_months(pm, -2) AS claims_anchor_date,
+    last_day(add_months(pm, -2)) AS claims_lookback_end,
+    date_add(last_day(add_months(pm, -2)), 1) AS claims_anchor_date,
     CAST(0 AS INT) AS claims_offset_days,
     add_months(make_date(year(add_months(pm, -1)), month(add_months(pm, -1)), off), -12) AS promotional_lookback_start,
     make_date(year(add_months(pm, -1)), month(add_months(pm, -1)), off) AS promotional_lookback_end,
     make_date(year(add_months(pm, -1)), month(add_months(pm, -1)), off) AS promotional_anchor_date,
     CAST(off AS INT) AS promotional_offset_days,
     add_months(add_months(pm, -2), -11) AS mmit_lookback_start,
-    add_months(pm, -2) AS mmit_lookback_end,
-    add_months(pm, -2) AS mmit_anchor_date,
+    last_day(add_months(pm, -2)) AS mmit_lookback_end,
+    date_add(last_day(add_months(pm, -2)), 1) AS mmit_anchor_date,
     CAST(0 AS INT) AS mmit_offset_days,
     add_months(add_months(pm, -2), -11) AS veeva_link_lookback_start,
-    add_months(pm, -2) AS veeva_link_lookback_end,
-    add_months(pm, -2) AS veeva_link_anchor_date,
+    last_day(add_months(pm, -2)) AS veeva_link_lookback_end,
+    date_add(last_day(add_months(pm, -2)), 1) AS veeva_link_anchor_date,
     CAST(0 AS INT) AS veeva_link_offset_days,
     add_months(pm, -2) AS cohort_cutoff
   FROM (

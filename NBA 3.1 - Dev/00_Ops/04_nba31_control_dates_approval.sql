@@ -9,7 +9,7 @@
 --      Every family's lookback start, lookback end and anchor date (and cohort_cutoff) is recomputed from them
 --      with the same rules as 00_config family_dates(): claims, MMIT and Veeva Link end on the LAST day of the
 --      month 2 months before the prediction month (offset 0) and their anchor date is the day after (first of the
---      next month); cohort_cutoff is the first day of that end month (CUTOFF_DATE_TS). Promotional ends on day
+--      next month); cohort_cutoff = that lookback end (CUTOFF_DATE_TS, last date of claims data). Promotional ends on day
 --      promo_offset_days of the month before, and its anchor date is that end date.
 --   4. Run ALL statements.
 -- Statement 1 stops with an error (and nothing is updated) if the run is not the latest run, is not Pending,
@@ -55,7 +55,7 @@ USING (
     last_day(add_months(pm, -2)) AS veeva_link_lookback_end,
     date_add(last_day(add_months(pm, -2)), 1) AS veeva_link_anchor_date,
     CAST(0 AS INT) AS veeva_link_offset_days,
-    add_months(pm, -2) AS cohort_cutoff
+    last_day(add_months(pm, -2)) AS cohort_cutoff
   FROM (
     SELECT run_id,
       coalesce(try_to_date(nullif(trim(:prediction_month), ''), 'yyyy-MM-dd'), prediction_month) AS pm,

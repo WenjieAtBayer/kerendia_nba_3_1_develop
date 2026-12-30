@@ -7,13 +7,17 @@ One place for values that several notebooks use, so they cannot drift apart:
   4. drug groups and claim type groups
 
 Keep feature-specific choices (windows, column names, checks) in the notebooks.
-Temporary: to be merged with 00_cohort_config (dev/hcp-claims-features) into one global config during Ops.
+
+OPS (2026-12-30): paths and source tables are NOT defined here any more. 00_Ops/00_config is the single source of
+truth; a notebook loads it with %run, then calls cfg.use_ops_config(globals()) right after the import. Until then
+every path below is None and product_mapping_path() stops.
 
 Use in a notebook in this folder:
     import sys, os
     sys.path.insert(0, os.getcwd())          # notebook folder
     import hcp_features_config as cfg
     import importlib; importlib.reload(cfg)  # pick up edits without restarting
+    cfg.use_ops_config(globals())            # OPS: paths from 00_Ops/00_config (loaded with %run before)
 """
 import csv
 import os
@@ -22,18 +26,44 @@ import re
 # ============================================================
 # 1. Paths and source tables
 # ============================================================
-CATALOG = "ph-com-ai-us-prod-catalog-2553213839599380"
-VOL31 = f"/Volumes/{CATALOG}/kerendia_nba_3/kerendia_nba_3_1_volume"
-VOL30 = f"/Volumes/{CATALOG}/kerendia_nba_3/kerendia_nba_3_volume"
-HCP_UNIVERSE_PATH = f"{VOL31}/HCP_Universe_without_call_hcps"      # 294,727 HCPs (C1-C4, no call-only HCPs)
-COHORTS_DIR = f"{VOL31}/cohorts/claims"
-PROMO_COHORTS_DIR = f"{VOL31}/cohorts/promotional"
-DEV_PIPELINE = f"{VOL31}/hcp_level_model/dev_pipeline"
-QUERY_OUTPUT_31 = f"{DEV_PIPELINE}/query_output"
-NB_OUT_31 = f"{DEV_PIPELINE}/notebook_output"
-HCP_FEATURES_OUT_31 = f"{NB_OUT_31}/hcp_features"
-DX_EVENTS_PATH = f"{QUERY_OUTPUT_31}/dx_input_claims_all_events_features_input"   # Dx event list, ICD-10, 2021-01-02 on
-LRX_V7_TABLE = f"`{CATALOG}`.`kerendia_laad_based_lrx`.kerendia_laad_based_lrx_v7"
+# Filled by use_ops_config() from 00_Ops/00_config (no literal paths here).
+CATALOG = None
+VOL31 = None                 # 3.1 volume root (00_config V31)
+VOL30 = None                 # 3.0 volume root (00_config V30), read only
+HCP_UNIVERSE_PATH = None     # ops: the monthly universe VIEW (read it with hcp_universe_df() from 00_config)
+COHORTS_DIR = None           # ops work/cohorts/claims (folder of cohorts.parquet)
+PROMO_COHORTS_DIR = None     # ops work/cohorts/promotional
+QUERY_OUTPUT_31 = None       # ops work/query_output (raw pulls of this run, e.g. 00_Write_HCP_Inputs_31)
+NB_OUT_31 = None             # ops work/notebook_output
+HCP_FEATURES_OUT_31 = None   # ops work/notebook_output/hcp_features
+DX_EVENTS_PATH = None        # Dx event input of 01_Input_data_creation (INPUT_PATHS_31['dx_full_history'])
+LRX_V7_TABLE = None          # 00_config SOURCE_TABLES['lrx_v7']
+_OPS_CONFIGURED = False
+
+
+def use_ops_config(conf):
+    """Take every path / table from the 00_config globals of the calling notebook (pass globals())."""
+    global CATALOG, VOL31, VOL30, HCP_UNIVERSE_PATH, COHORTS_DIR, PROMO_COHORTS_DIR, QUERY_OUTPUT_31, NB_OUT_31
+    global HCP_FEATURES_OUT_31, DX_EVENTS_PATH, LRX_V7_TABLE, PRODUCT_MAPPING_DIR, PRODUCT_MAPPING_DATE, _OPS_CONFIGURED
+    assert conf.get("_OPS_CONFIG_LOADED"), "run 00_Ops/00_config (%run) before cfg.use_ops_config(globals())"
+    work = conf["OPS_WORK"]
+    CATALOG = conf["CATALOG"]
+    VOL31 = conf["V31"].rstrip("/")
+    VOL30 = conf["V30"].rstrip("/")
+    HCP_UNIVERSE_PATH = conf["HCP_UNIVERSE_VIEW"]
+    COHORTS_DIR = os.path.dirname(conf["COHORT_FILES"]["claims"])
+    PROMO_COHORTS_DIR = os.path.dirname(conf["COHORT_FILES"]["promotional"])
+    QUERY_OUTPUT_31 = work["query_output"].rstrip("/")
+    NB_OUT_31 = conf["WORK_NOTEBOOK_OUTPUT"].rstrip("/")
+    HCP_FEATURES_OUT_31 = work["hcp_features"].rstrip("/")
+    DX_EVENTS_PATH = work["input_data"].rstrip("/") + "/dx_input_claims_all_events_features_input"
+    LRX_V7_TABLE = conf["SOURCE_TABLES"]["lrx_v7"]
+    PRODUCT_MAPPING_DIR = conf["PRODUCT_MAPPING_DIR"].rstrip("/") + "/"
+    PRODUCT_MAPPING_DATE = conf.get("PRODUCT_MAPPING_DATE")
+    _OPS_CONFIGURED = True
+    for _p in (QUERY_OUTPUT_31, NB_OUT_31, HCP_FEATURES_OUT_31, DX_EVENTS_PATH):
+        assert _p.startswith(conf["WORK_DIR"].rstrip("/") + "/"), f"ops output outside the work folder: {_p}"
+    print(f"hcp_features_config: ops paths from 00_config | work {conf['WORK_DIR']}")
 
 
 def assert_31_output(*paths):
@@ -47,7 +77,7 @@ def assert_31_output(*paths):
 # ============================================================
 # One dated file per type: <stem>_YYYY_MM_DD.csv. To change a basket, upload a new dated file; the latest is used.
 # PRODUCT_MAPPING_DATE pins a date (None = latest).
-PRODUCT_MAPPING_DIR = f"{VOL31}/final_product_mapping/"
+PRODUCT_MAPPING_DIR = None    # OPS: 00_config PRODUCT_MAPPING_DIR (dated static copy), set by use_ops_config()
 PRODUCT_MAPPING_DATE = None
 _DX_COLS = ["MATCH_TYPE", "MATCH_VALUE", "CLUB_ID", "DIAGNOSIS_DESCRIPTION", "CONDITION", "ACTIVE_STAGING", "CKD_STAGE",
             "CKD_SUBSTAGE", "DM_TYPE", "HF_TYPE", "FLAG", "IS_DEFINING", "IN_752_FEATURES", "PATIENTS_TOTAL", "NOTE"]
@@ -68,6 +98,7 @@ PRODUCT_MAPPING_FILES = {   # kind: (file name stem, required columns)
 
 def product_mapping_dates(kind):
     """All dates (YYYY_MM_DD, sorted) of the product mapping files of this kind."""
+    assert _OPS_CONFIGURED, "call cfg.use_ops_config(globals()) after %run 00_Ops/00_config"
     stem, _ = PRODUCT_MAPPING_FILES[kind]
     return sorted(m.group(1) for f in os.listdir(PRODUCT_MAPPING_DIR)
                   for m in [re.fullmatch(re.escape(stem) + r"_(\d{4}_\d{2}_\d{2})\.csv", f)] if m)
